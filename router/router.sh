@@ -34,7 +34,7 @@ if [ "$mode" = status ]; then
       if [ -f "$ram/health" ]; then head -1 "$ram/health"; fi
       if [ -f "$ram/state" ]; then head -1 "$ram/state"; fi
     fi
-  else echo "FCE 0.2.3-rc.1 service absent"; fi
+  else echo "FCE 0.2.3-rc.2 service absent"; fi
   exit 0
 fi
 if [ "$mode" = perf ]; then exec sh perf.sh; fi
@@ -73,7 +73,7 @@ assert(api.get_snapshot().denied and live.get_live().state=="denied")
 assert(not live.set_retention({minutes=60}).ok)
 role="root"
 local s=api.get_snapshot()
-assert(s.version=="0.2.3-rc.1" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
+assert(s.version=="0.2.3-rc.2" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
 for _,note in ipairs(s.notes) do assert(not note:find("IP%-Liste")) end
 print("Apps",#s.apps,"Domain mappings",#s.domains,"IP entries",#s.ips)
 LUA

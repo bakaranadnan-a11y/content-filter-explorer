@@ -1,4 +1,4 @@
--- FCE 0.2.3-rc.1 / passive IPv4 hints
+-- FCE 0.2.3-rc.2 / passive IPv4 hints
 local mode=arg[1]
 local path="/tmp/fce023/"
 local entries,allowed={},{}

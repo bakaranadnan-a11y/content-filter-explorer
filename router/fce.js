@@ -1,7 +1,10 @@
-/* Flint4 Content Filter Explorer 0.2.3-rc.1 */
+/* Flint4 Content Filter Explorer 0.2.3-rc.2 */
 (() => {
   'use strict';
-  const german=/^de(?:-|$)/i.test(navigator.language);
+  let preferred='auto';
+  try { preferred=localStorage.getItem('fce.language') || 'auto'; } catch {}
+  function build(language,initialTab,reopen){
+  const german=language==='de'||(language!=='en'&&/^de(?:-|$)/i.test(navigator.language));
   const locale=german?'de-DE':'en-GB';
   const L=(de,en)=>german?de:en;
   const labelIP=L('IP-Liste','IP list');
@@ -54,13 +57,29 @@
   const button=(s,fn)=>{const b=make('button',s);b.type='button';b.onclick=fn;return b};
   const d=make('dialog'),head=make('header'),tabs=make('section'),tools=make('section'),info=make('p'),area=make('article'),foot=make('footer'),q=make('input');
   d.setAttribute('aria-label',L('Inhaltsfilter-Explorer','Content Filter Explorer'));
-  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3-rc.1');
+  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3-rc.2');
   badge.className='badge';title.append(badge);
+  const lang=make('select');
+  lang.setAttribute('aria-label','Language / Sprache');
+  for(const [code,label] of [['auto',L('Automatisch','Automatic')],['en','English'],['de','Deutsch']]){
+    lang.append(option(label,code));
+  }
+  lang.value=language;
+  lang.onchange=()=>{
+    try { localStorage.setItem('fce.language',lang.value); } catch {}
+    observer.disconnect();
+    document.removeEventListener('visibilitychange',visibility);
+    resetLive();
+    d.close();
+    bar.remove();
+    build(lang.value,key,true);
+  };
+  title.append(lang);
   head.append(title,button(L('Schließen','Close'),()=>d.close()));
   q.type='search';q.placeholder=L('Domain, App oder IP suchen','Search domains, apps or IPs');q.setAttribute('aria-label',q.placeholder);
   const columns={domains:['Domain','App',L('Regel','Rule')],apps:['App',L('Regel','Rule'),'Domains'],ips:[L('IP-Adresse oder Bereich','IP address or range')],live:[L('Zuletzt ≈','Last seen ≈'),L('Quelle','Source'),L('Ziel-IP','Destination IP'),L('Regel','Rule'),L('Pakete','Packets'),L('DNS- / App-Hinweis','DNS / app hint')]};
   const titles={domains:'Domains',apps:'Apps',ips:L('IP-Einträge','IP entries'),live:L('Live-Protokoll','Live log')};
-  let data,key='domains',col=0,dir=1,page=0,rows=[],pending=false;
+  let data,key=initialTab,col=0,dir=1,page=0,rows=[],pending=false;
   let pageSize=25;
   const fmt=new Intl.NumberFormat(locale).format;
   const sizes=make('select'),sizeLabel=make('label',L('Pro Seite ','Per page '));
@@ -228,7 +247,8 @@
     }
   }
   d.addEventListener('close',()=>{resetLive();data=null;rows=[];for(const node of [area,summary,devices,details])node.replaceChildren();selected='';q.value='';status.textContent=''});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();else if(key==='live'&&d.open)fetchLive()});
+  function visibility(){if(document.hidden)cancel();else if(key==='live'&&d.open)fetchLive()}
+  document.addEventListener('visibilitychange',visibility);
   const csv=button('CSV',()=>{
     const quote=s=>{s=String(s);if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
     const content=[columns[key],...(key==='live'?rows.map(([t,...rest])=>[new Date(t*1000).toISOString(),...rest]):rows)].map(r=>r.map(quote).join(';')).join('\r\n');
@@ -291,7 +311,7 @@
     try{
       const r=await window.$rpcRequest('call',['sid','fce','get_snapshot',{}],{timeout:15000});
       if(!d.open)return;
-      if(r.version!=='0.2.3-rc.1')throw Error();
+      if(r.version!=='0.2.3-rc.2')throw Error();
       for(const k of ['domains','apps','ips','notes'])if(!Array.isArray(r[k])){
         if(!r[k]||Object.keys(r[k]).length)throw Error();r[k]=[];
       }
@@ -316,5 +336,9 @@
     if(!anchor){if(d.open)d.close();bar.remove();resetLive();appIcons.clear();domainMap.clear();data=null;return}
     if(anchor.nextElementSibling!==bar)anchor.after(bar);
   }
-  new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});mount();
+  const observer=new MutationObserver(mount);
+  observer.observe(document.body,{childList:true,subtree:true});mount();
+  if(reopen){d.showModal();load()}
+  }
+  build(['en','de'].includes(preferred)?preferred:'auto','domains',false);
 })();

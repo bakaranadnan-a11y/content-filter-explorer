@@ -1,4 +1,4 @@
--- FCE 0.2.3-rc.1: read-only, no arguments passed to shell
+-- FCE 0.2.3-rc.2: read-only, no arguments passed to shell
 local function readcmd(cmd)
   local p=assert(io.popen(cmd.." 2>/dev/null","r"))
   local raw=p:read("*a")
