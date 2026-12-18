@@ -1,7 +1,7 @@
 // Offline fixture only. Never copied to the router.
 (() => {
   const snapshot = {
-    version: '0.2.3-rc.1',
+    version: '0.2.3-rc.2',
     apps: [['sample-ads','App',2],['sample-stats','App',1]],
     domains: [['east.example.test','sample-ads','App'],
               ['west.example.test','sample-ads','App'],
