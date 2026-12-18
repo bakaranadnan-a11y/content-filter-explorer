@@ -1,0 +1,32 @@
+local function admin()
+  if (require("oui.rpc").session() or {}).aclgroup~="root" then return false end
+  local f=io.open("/usr/lib/oui-httpd/rpc/fcelive023","r")
+  if not f then return false end
+  f:close()
+  return true
+end
+return {
+ get_live=function()
+   if not admin() then return {state="denied"} end
+   local ok,data=pcall(function()return dofile("/usr/lib/fce023/core.lua").query(false)end)
+   if ok then return data end
+   return {state="format"}
+ end,
+ set_retention=function(args)
+   if not admin() then return {ok=false} end
+   local n=type(args)=="table" and args.minutes
+   if n~=5 and n~=15 and n~=30 and n~=60 then return {ok=false} end
+   local dir="/tmp/fce023/"
+   local ok=pcall(function()
+     local check=assert(io.popen("ls -nd /tmp/fce023 2>/dev/null","r"))
+     local line=check:read("*l") or ""
+     check:close()
+     assert(line:match("^drwx%-%-%-%-%-%-%s+%d+%s+0%s+"))
+     local f=assert(io.open(dir.."minutes.tmp","w"))
+     assert(f:write(tostring(n),"\n"));assert(f:close())
+     assert(os.rename(dir.."minutes.tmp",dir.."minutes"))
+     if n==5 then os.remove(dir.."history") end
+   end)
+   return {ok=ok}
+ end
+}

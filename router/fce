@@ -1,0 +1,78 @@
+-- Flint4 Content Filter Explorer 0.2.3-rc.1
+local function read(path)
+  local f=assert(io.open(path,"r"))
+  local data=f:read("*a")
+  f:close()
+  return assert(data)
+end
+local function snapshot()
+  local json=require("cjson")
+  local dir="/etc/netifyd/"
+  local selected,categories,apps,domains,ips,notes={},{},{},{},{},{}
+  local function note(s) notes[#notes+1]=s end
+  for line in io.lines(dir.."nfa-block.d/10-app-content-protection.conf") do
+    local app=line:match("^%s*app%s*==%s*'([^']+)'")
+    local cat=line:match("^%s*category%s*==%s*'([^']+)'")
+    if app then selected[app]="App"
+    elseif cat then categories[cat]=true
+    elseif line:match("^%s*[^%s#]") then note("Weitere Regel ohne Zuordnung") end
+  end
+  local index=json.decode(read(dir.."netify-categories.json"))
+  local byid={}
+  for tag in pairs(categories) do
+    local key=index.application_tag_index[tag] or index.application_tag_index["netify."..tag]
+    local count=0
+    for _,pair in ipairs(index.application_index) do
+      if key and tostring(pair[1])==tostring(key) then
+        for _,id in ipairs(pair[2]) do byid[tostring(id)]=tag; count=count+1 end
+      end
+    end
+    if count==0 then note(tag.." ohne statische App-Liste") end
+  end
+  local db=dir.."netify-apps.conf"
+  local ids,counts={},{}
+  for row in io.lines(db) do
+    local id,name=row:match("^app:(%d+):netify%.([^:%s]+)")
+    if id and (selected[name] or byid[id]) then
+      selected[name]=selected[name] or byid[id]
+      ids[id]=name
+    end
+  end
+  local seen={}
+  for row in io.lines(db) do
+    local id,host=row:match("^dom:(%d+):([^:%s]+)")
+    local name=ids[id]
+    if name and not seen[name.."\t"..host] then
+      seen[name.."\t"..host]=true
+      domains[#domains+1]={host,name,selected[name]}
+      counts[name]=(counts[name] or 0)+1
+    end
+  end
+  for name,kind in pairs(selected) do apps[#apps+1]={name,kind,counts[name] or 0} end
+  local ok=pcall(function()
+    local p=assert(io.popen("nft list set inet filter GL_DPI_BLOCK 2>/dev/null","r"))
+    local raw=p:read("*a")
+    p:close()
+    assert(raw:find("set%s+GL_DPI_BLOCK%s*{"))
+    local body=raw:match("elements%s*=%s*{([^}]*)}")
+    if not body then assert(not raw:find("elements"));return end
+    for part in body:gmatch("[^,]+") do
+      local v=part:match("^%s*([%d%.]+%s*%-%s*[%d%.]+)") or part:match("^%s*([%d%.%/]+)")
+      assert(v and v:find("%d+%.%d+%.%d+%.%d+"))
+      ips[#ips+1]={v}
+    end
+  end)
+  if not ok then note("IP-Liste nicht vollständig lesbar") end
+  return {apps=apps,domains=domains,ips=ips,notes=notes,version="0.2.3-rc.1"}
+end
+return {get_snapshot=function()
+  if (require("oui.rpc").session() or {}).aclgroup~="root" then return {denied=true} end
+  if ngx then
+    local f=io.open("/usr/lib/oui-httpd/rpc/fce","r")
+    if not f then return {failed=true} end
+    f:close()
+  end
+  local ok,data=pcall(snapshot)
+  if ok then return data end
+  return {failed=true}
+end}

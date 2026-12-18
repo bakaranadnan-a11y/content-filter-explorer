@@ -1,0 +1,22 @@
+#!/bin/sh /etc/rc.common
+START=99
+STOP=09
+USE_PROCD=1
+start_service() {
+    local dir=/tmp/fce023
+    [ "$(cat /tmp/sysinfo/board_name)" = glinet,gl-be14000 ] || return 1
+    grep -qF 'r32295+935-c25265953b' /etc/openwrt_release || return 1
+    [ "$(cat /etc/version.type)" = beta7 ] || return 1
+    (cd /usr/lib/fce023 && sha256sum -c active.sha >/dev/null) || return 1
+    [ ! -L "$dir" ] || return 1
+    [ -d "$dir" ] || mkdir -m 700 "$dir" || return 1
+    ls -nd "$dir" | awk '$1=="drwx------" && $3=="0" {ok=1} END{exit !ok}' || return 1
+    procd_open_instance watch
+    procd_set_param command /bin/sh /usr/lib/fce023/watch.sh
+    procd_set_param respawn 3600 5 5
+    procd_close_instance
+    procd_open_instance dns
+    procd_set_param command /bin/sh -c 'umask 077; until ubus list dnsmasq.dns 2>/dev/null | grep -qx "dnsmasq.dns"; do sleep 10; done; exec /usr/bin/lua /usr/lib/fce023/dns.lua run'
+    procd_set_param respawn 60 5 5
+    procd_close_instance
+}
