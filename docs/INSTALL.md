@@ -1,0 +1,75 @@
+# Testing on a clean Flint 4
+
+[English overview](../README.md) · [Deutsch](DE.md) · [Privacy](DATA.md)
+
+This candidate is intended for experienced testers with a spare device and a recovery plan. The offline demo works without router changes. **Keep any running prototype in place.** There is no migration from v0.2.2 or earlier.
+
+## Before you start
+
+- Confirm model GL-BE14000, firmware 4.11.0 Beta 7 and revision `r32295+935-c25265953b`. This is a compatibility target, not a recommendation to change firmware.
+- Use a trusted LAN and a macOS or Linux terminal with a POSIX shell, tar, SSH, mktemp and shasum or sha256sum. Verify the router's SSH host key. Keep a second way to reach the router.
+- Back up your router settings and any custom files separately. The installer only backs up the stock panel HTML. Do not start a firmware upgrade or change filters during setup or removal.
+- Content Filtering must already be active, with at least one usable app and domain mapping. The router must provide its normal GL.iNet RPC runtime, Lua with cjson, ubus and uloop, dnsmasq DNS events, nftables, procd, UCI, flock and sha256sum.
+- Review the package before running it as root. The included checksums detect accidental changes within a package. They cannot authenticate the publisher.
+
+## Check
+
+Open a terminal in the extracted project directory. Replace the example router address with your LAN hostname or IPv4 address. Use the same terminal for the remaining commands.
+
+```sh
+ROUTER=192.0.2.1
+sh flint4.sh check "$ROUTER"
+```
+
+The example is a documentation address. There is no default target. Every invocation uploads a fixed list of files into a temporary directory on the router over SSH. The preflight compares file hashes, checks access controls with mock sessions, reads filter data, tests the DNS subscription and validates an nftables plan with `nft -c`. Temporary files are cleaned up at exit. No service is installed or started by the check.
+
+Proceed only after **Preflight passed**. A mismatch means stop and investigate. Never remove compatibility checks or replace hashes to force an installation.
+
+## Install the interface
+
+```sh
+sh flint4.sh install "$ROUTER"
+```
+
+The installer repeats the checks, saves a verified copy under `/root/fce-023.*/gl_home.html`, places the extension files and switches the script reference in `/www/gl_home.html`. Keep the backup path printed in the terminal.
+
+Reload **Admin Panel → Flow Control → Content Filter** and open the explorer below the counters. Verify Domains, Apps and IP entries. Live monitoring should be off.
+
+## Optional monitoring
+
+Only start this on a network you administer and where users are aware of the monitoring.
+
+```sh
+sh flint4.sh start "$ROUTER"
+sh flint4.sh status "$ROUTER"
+```
+
+Expect a running service and two observers ahead of the existing drop rules. A healthy watcher reports a Unix timestamp. The DNS status fields are snapshot time, IPv4 answers observed, active mappings and a capacity flag. Zero rows may simply mean no recent matching packets.
+
+| Command after `sh flint4.sh` | Effect |
+| --- | --- |
+| `perf "$ROUTER"` | Five-second CPU and memory sample. Short-lived work can be missed. |
+| `enable "$ROUTER"` | Enable boot startup after a successful start. |
+| `disable "$ROUTER"` | Disable boot startup. Current monitoring continues. |
+| `stop "$ROUTER"` | Disable startup, stop monitoring, clear FCE runtime data and remove recognized observers. The UI remains. |
+
+## Remove before upgrading firmware
+
+Use the exact package you installed. Run this while the matching firmware is still in place.
+
+```sh
+sh flint4.sh remove "$ROUTER"
+```
+
+Removal verifies the installed files, stops monitoring, restores the verified original page and deletes FCE components. Reload the panel. The separate backup under `/root` remains. FCE adds no sysupgrade entries.
+
+If hashes or rules have changed, a command may stop before cleanup finishes. Record the error, run `sh flint4.sh status "$ROUTER"` and inspect the actual state over SSH. Do not flush the firewall, delete unrelated files or copy an old panel over another firmware. If the panel becomes unavailable, use your independent recovery plan.
+
+## Installed paths
+
+| Purpose | Paths |
+| --- | --- |
+| Admin Panel | `/www/gl_home.html`, `/www/js/fce-023.js` |
+| Admin RPCs | `/usr/lib/oui-httpd/rpc/fce`, `/usr/lib/oui-httpd/rpc/fcelive023` |
+| Service and scripts | `/etc/init.d/fce023`, `/usr/lib/fce023/`, optional rc.d links |
+| RAM | `/tmp/fce023/`, nftables sets `fce023_ip` and `fce023_dpi` |
