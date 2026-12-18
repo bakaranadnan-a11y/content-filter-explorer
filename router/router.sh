@@ -34,7 +34,7 @@ if [ "$mode" = status ]; then
       if [ -f "$ram/health" ]; then head -1 "$ram/health"; fi
       if [ -f "$ram/state" ]; then head -1 "$ram/state"; fi
     fi
-  else echo "FCE 0.2.3-rc.2 service absent"; fi
+  else echo "FCE 0.2.3-rc.3 service absent"; fi
   exit 0
 fi
 if [ "$mode" = perf ]; then exec sh perf.sh; fi
@@ -73,14 +73,15 @@ assert(api.get_snapshot().denied and live.get_live().state=="denied")
 assert(not live.set_retention({minutes=60}).ok)
 role="root"
 local s=api.get_snapshot()
-assert(s.version=="0.2.3-rc.2" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
+assert(s.version=="0.2.3-rc.3" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
 for _,note in ipairs(s.notes) do assert(not note:find("IP%-Liste")) end
 print("Apps",#s.apps,"Domain mappings",#s.domains,"IP entries",#s.ips)
 LUA
-  sh observe.sh check
+  if [ "${1:-}" != migration ]; then sh observe.sh check; fi
 }
 cleanup(){
-  rm -f "$js" "$rpc" "$api" "$svc" "$lib/active.sha" "$lib/original"
+  if [ "${1:-}" != keep-rpc ]; then rm -f "$rpc"; fi
+  rm -f "$js" "$api" "$svc" "$lib/active.sha" "$lib/original"
   for part in $parts; do rm -f "$lib/$part"; done
   rmdir "$lib"
 }
@@ -102,7 +103,35 @@ stop_monitor(){
   fi
   sh observe.sh stop
 }
+install_files(){
+    cp "$1" "$lib/original"
+    for part in $parts; do cp "$part" "$lib/$part"; matches "$lib/$part" "$(hash "$part")"; done
+    cp service "$svc"
+    chmod 755 "$svc"
+    cp live "$api"
+    if [ "${3:-}" = migration ]; then replace fce "$rpc" "$(pin fce)"; else cp fce "$rpc"; fi
+    cp fce.js "$js"
+    chmod 644 "$api" "$rpc" "$js"
+    matches "$lib/original" "$stock"
+    matches "$svc" "$(hash service)"
+    matches "$api" "$(hash live)"
+    matches "$rpc" "$(hash fce)"
+    matches "$js" "$(hash fce.js)"
+    switchpage updated "$2"
+    matches "$home" "$(hash updated)"
+    sha256sum "$home" "$svc" "$api" "$rpc" "$js" "$lib"/*.lua "$lib"/*.sh >"$lib/active.sha"
+    sha256sum -c "$lib/active.sha"
+}
+launch(){
+    "$svc" start 9>&-
+    sleep 5
+    "$svc" running >/dev/null || fail "Service failed"
+    grep -Eq '^[0-9]+$' "$ram/health" || fail "Watcher failed"
+    sh observe.sh verify
+    lua -e 'local s=dofile("/usr/lib/fce023/core.lua").query(false);assert(s.state=="on" and s.dns=="on")'
+}
 case "$mode" in
+  upgrade-check|upgrade|rollback) . ./upgrade.sh; exit 0;;
   check|install)
     build_page "$home"
     for f in /www/js/fce*.js* "$rpc"* /usr/lib/fce0* /tmp/fce0* /etc/init.d/fce0* /etc/rc.d/*fce0*; do
@@ -125,23 +154,7 @@ case "$mode" in
     }
     trap undo EXIT
     trap 'exit 1' INT TERM HUP
-    cp "$backup/gl_home.html" "$lib/original"
-    for part in $parts; do cp "$part" "$lib/$part"; matches "$lib/$part" "$(hash "$part")"; done
-    cp service "$svc"
-    chmod 755 "$svc"
-    cp live "$api"
-    cp fce "$rpc"
-    cp fce.js "$js"
-    chmod 644 "$api" "$rpc" "$js"
-    matches "$lib/original" "$stock"
-    matches "$svc" "$(hash service)"
-    matches "$api" "$(hash live)"
-    matches "$rpc" "$(hash fce)"
-    matches "$js" "$(hash fce.js)"
-    switchpage updated "$stock"
-    matches "$home" "$(hash updated)"
-    sha256sum "$home" "$svc" "$api" "$rpc" "$js" "$lib"/*.lua "$lib"/*.sh >"$lib/active.sha"
-    sha256sum -c "$lib/active.sha"
+    install_files "$backup/gl_home.html" "$stock"
     trap - EXIT INT TERM HUP
     echo "Installed. Reload the panel. Monitoring and autostart are off."
     exit 0;;
@@ -164,12 +177,7 @@ case "$mode" in
     preflight
     trap stop_monitor EXIT
     trap 'exit 1' INT TERM HUP
-    "$svc" start 9>&-
-    sleep 5
-    "$svc" running >/dev/null || fail "Service failed"
-    grep -Eq '^[0-9]+$' "$ram/health" || fail "Watcher failed"
-    sh observe.sh verify
-    lua -e 'local s=dofile("/usr/lib/fce023/core.lua").query(false);assert(s.state=="on" and s.dns=="on")'
+    launch
     trap - EXIT INT TERM HUP
     echo "Monitoring active. Use enable for autostart.";;
   enable)
@@ -180,6 +188,7 @@ case "$mode" in
   disable) if "$svc" enabled; then "$svc" disable; fi;;
   stop) stop_monitor;;
   remove)
+    [ ! -e "$lib/previous" ] || fail "Use rollback for a migrated installation"
     stop_monitor
     switchpage "$lib/original" "$(hash updated)"
     matches "$home" "$stock"

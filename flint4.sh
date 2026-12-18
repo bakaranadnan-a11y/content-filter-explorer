@@ -2,14 +2,14 @@
 set -eu
 cd "$(dirname "$0")/router"
 usage() {
-  echo "Usage: sh flint4.sh check|install|status|start|stop|enable|disable|perf|remove ROUTER" >&2
+  echo "Usage: sh flint4.sh check|install|upgrade-check|upgrade|rollback|status|start|stop|enable|disable|perf|remove ROUTER" >&2
   exit 2
 }
 [ "$#" -eq 2 ] || usage
-case "$1" in check|install|status|start|stop|enable|disable|perf|remove) ;; *) usage;; esac
+case "$1" in check|install|upgrade-check|upgrade|rollback|status|start|stop|enable|disable|perf|remove) ;; *) usage;; esac
 case "$2" in ''|-*|*[!A-Za-z0-9._-]*) usage;; esac
 set -f
-files='core.lua dns.lua fce fce.js live observe.sh perf.sh router.sh service tick.sh watch.sh'
+files='core.lua dns.lua fce fce.js live observe.sh perf.sh router.sh service tick.sh watch.sh upgrade.sh sources.sha'
 if command -v shasum >/dev/null; then shasum -a 256 -c manifest
 else sha256sum -c manifest; fi
 # Build the archive before starting SSH. Keep stdin for tar and the tty for SSH.

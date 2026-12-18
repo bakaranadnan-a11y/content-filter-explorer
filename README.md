@@ -1,12 +1,12 @@
 # Content Filter Explorer for Flint 4
 
-**v0.2.3-rc.2** · Experimental · English / Deutsch · [MIT](LICENSE) · [Deutsche Anleitung](docs/DE.md)
+**v0.2.3-rc.3** · Experimental · English / Deutsch · [MIT](LICENSE) · [Deutsche Anleitung](docs/DE.md)
 
 When a page stops loading after you turn on Content Filtering, which rule got in the way? Content Filter Explorer (FCE) adds a button below the counters in the GL.iNet Admin Panel. Pick a device, reload the page, then pause the log to inspect the blocked IPv4 packets.
 
 [Try the offline demo](#try-the-offline-demo) · [Installation and removal](docs/INSTALL.md) · [How it works](docs/DATA.md) · [Forum discussion](https://forum.gl-inet.com/t/flint-4-content-filter-explorer-see-what-your-router-is-actually-blocking/74004)
 
-> **Test status** — The English screenshots show the offline demo with fictional clients. The German guide includes the earlier v0.2.2 router captures. This candidate introduces a standalone installer for a clean device. Its installation and removal have been simulated. Hardware verification is pending. Existing FCE users should keep their current installation.
+> **Test status** — The English screenshots show the offline demo with fictional clients. The German guide includes the earlier v0.2.2 router captures. RC3 adds [upgrade checks, backup and rollback](docs/INSTALL.md#upgrading-an-existing-installation) for v0.2.2 and v0.2.3-rc.2. Tests use a simulated router. Keep production installations in place until hardware testing is complete.
 
 ![Live log with fictional devices](docs/en/03-Live.png)
 
@@ -39,9 +39,9 @@ Search, sort and export the filtered results as CSV. Live view refreshes every f
 
 ## Router compatibility
 
-The installer targets **GL-BE14000, firmware 4.11.0 Beta 7, revision `r32295+935-c25265953b`** with the expected stock Admin Panel files, Content Filtering enabled and matching nftables rules. It requires root SSH access. Other builds, modified panel files and upgrades from previous prototypes are unsupported.
+The installer targets **GL-BE14000, firmware 4.11.0 Beta 7, revision `r32295+935-c25265953b`** with the expected stock Admin Panel files, Content Filtering enabled and matching nftables rules. It requires root SSH access. Other firmware builds, modified panel files and other source versions are unsupported.
 
-Read the [installation guide](docs/INSTALL.md) before running any commands. Installation changes the Admin Panel and adds two admin RPC modules. Live monitoring and autostart are **off by default**. Starting monitoring adds two temporary observation rules and sets. FCE ships no firmware, app signature database, router backup or captured user logs.
+Read the [installation guide](docs/INSTALL.md) before running any commands. Installation changes the Admin Panel and adds two admin RPC modules. Fresh installs leave monitoring and autostart off. Upgrades preserve their state. Starting monitoring adds two temporary observation rules and sets. FCE ships no firmware, app signature database, router backup or captured user logs.
 
 ## Project
 

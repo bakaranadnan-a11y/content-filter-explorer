@@ -1,10 +1,12 @@
 # Pre-release checklist
 
-**Proposed tag** `v0.2.3-rc.2` · **Title** Content Filter Explorer for Flint 4 — English and German language switch
+**Proposed tag** `v0.2.3-rc.3` · **Title** Content Filter Explorer for Flint 4 — verified upgrade and rollback
 
 ## Draft release notes
 
-This is the English and German language switch of Content Filter Explorer. Try the included offline demo to explore the live log and shared-IP details. The router package targets a clean GL-BE14000 on 4.11.0 Beta 7 with matching panel files. Existing prototype users should stay on their current build. Live monitoring and autostart require separate commands. Read the installation and privacy guides before testing.
+RC3 adds an upgrade check, verified backup and rollback for v0.2.2 and v0.2.3-rc.2. Read the [migration guide](INSTALL.md#upgrading-an-existing-installation) before testing. The English screenshots show the RC2 demo. The German captures show v0.2.2.
+
+- [ ] Verify both upgrades and manual rollback on a spare router, including a reboot and a comparison of the original service, rules and autostart state.
 
 ## Maintainer verification
 

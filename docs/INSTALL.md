@@ -1,18 +1,35 @@
-# Testing on a clean Flint 4
+# Testing on a spare Flint 4
 
 [English overview](../README.md) · [Deutsch](DE.md) · [Privacy](DATA.md)
 
-This candidate is intended for experienced testers with a spare device and a recovery plan. The offline demo works without router changes. **Keep any running prototype in place.** There is no migration from v0.2.2 or earlier.
+This candidate is intended for experienced testers with a spare device and a recovery plan. The offline demo works without router changes. Keep your everyday router unchanged until separate hardware testing is complete.
 
 ## Before you start
 
 - Confirm model GL-BE14000, firmware 4.11.0 Beta 7 and revision `r32295+935-c25265953b`. This is a compatibility target, not a recommendation to change firmware.
 - Use a trusted LAN and a macOS or Linux terminal with a POSIX shell, tar, SSH, mktemp and shasum or sha256sum. Verify the router's SSH host key. Keep a second way to reach the router.
-- Back up your router settings and any custom files separately. The installer only backs up the stock panel HTML. Do not start a firmware upgrade or change filters during setup or removal.
+- Back up your router settings and any custom files separately. A fresh install backs up the stock panel HTML. An upgrade saves the previous FCE files as well. Do not start a firmware upgrade or change filters during setup or removal.
 - Content Filtering must already be active, with at least one usable app and domain mapping. The router must provide its normal GL.iNet RPC runtime, Lua with cjson, ubus and uloop, dnsmasq DNS events, nftables, procd, UCI, flock and sha256sum.
 - Review the package before running it as root. The included checksums detect accidental changes within a package. They cannot authenticate the publisher.
 
-## Check
+## Upgrading an existing installation
+
+Use this section only on a test router running an unmodified v0.2.2 or v0.2.3-rc.2. RC1 and other builds are unsupported. From the extracted RC3 directory, replace the example address and run the check first.
+
+```sh
+ROUTER=192.0.2.1
+sh flint4.sh upgrade-check "$ROUTER"
+```
+
+This checks the firmware, original page, source hashes, monitor state, rules and DNS subscription without changing the installed version. For v0.2.2 keep the original file under `/root/flint4-fce-0.1.0/original`. If anything differs, investigate before continuing. Keep the panel closed during migration. After a successful check, run `sh flint4.sh upgrade "$ROUTER"`, record the backup directory and check `sh flint4.sh status "$ROUTER"`. Hard-refresh the panel and verify the version, live tab and retention.
+
+The upgrade saves and checks a private copy under `/root/fce-upgrade.XXXXXX`. RC2 replaces the snapshot RPC, JavaScript and checksums without restarting the service. Version 0.2.2 leaves its old files available, disables its service and switches the two observer rules if monitoring was running. Monitoring, boot preference and the active retention interval carry over. Live counters can reset. RAM history is excluded from the backup. The old runtime directory may remain until reboot.
+
+Use **`sh flint4.sh rollback "$ROUTER"`** from the same package to revert an intact upgrade. For v0.2.2 this restores the original service settings. RC2 keeps current monitoring settings. Reload the panel and check with the previous version's tools. Regular removal is blocked while a migration record exists.
+
+The installer attempts automatic restoration on handled errors during the switch. Power loss, an interrupted rollback, lack of space or unrelated changes can require manual recovery. Keep the backup, terminal output and independent access. Never copy the whole directory onto a different firmware.
+
+## Check a fresh installation
 
 Open a terminal in the extracted project directory. Replace the example router address with your LAN hostname or IPv4 address. Use the same terminal for the remaining commands.
 

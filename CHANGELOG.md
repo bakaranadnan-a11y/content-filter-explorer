@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3-rc.3 · Private testing
+
+- Check known v0.2.2 and RC2 installations before upgrading and verify a local rollback copy.
+- Preserve monitoring settings and test automatic recovery from failed file replacement and startup.
+- Reject changed source files, unexpected rule layouts and damaged backups. Hardware checks remain open.
+
 ## 0.2.3-rc.2 · Private testing
 
 - Switch between English, German and browser detection in the explorer header. The browser remembers the choice when storage is available.

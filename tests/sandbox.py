@@ -61,7 +61,8 @@ with tempfile.TemporaryDirectory(prefix='fce-test-') as tmp:
 set -eu
 cd "$BOX"
 case "$1" in
-  start) mkdir -m 700 tmp/fce023; touch running
+  start) mkdir -p -m 700 tmp/fce023; touch running
+    [ ! -f fail-start ] || exit 17
     (cd tmp/fce023; sh "$BOX/usr/lib/fce023/tick.sh")
     echo "$(date +%s) 0 0 0" >tmp/fce023/state;;
   running|status) test -f running;;
@@ -129,7 +130,7 @@ tar -tf - >"$BOX/payload"
     run('sh',str(repo/'flint4.sh'),'check','192.0.2.1')
     assert set((root/'payload').read_text().splitlines()) == {
         'manifest', 'core.lua', 'dns.lua', 'fce', 'fce.js', 'live', 'observe.sh',
-        'perf.sh', 'router.sh', 'service', 'tick.sh', 'watch.sh'}
+        'perf.sh', 'router.sh', 'service', 'tick.sh', 'watch.sh', 'upgrade.sh', 'sources.sha'}
 
     board.write_text('other')
     action('install',False)
@@ -190,3 +191,107 @@ tar -tf - >"$BOX/payload"
       'www/js/fce-023.js','usr/lib/fce023','etc/init.d/fce023','usr/lib/oui-httpd/rpc/fce',
       'usr/lib/oui-httpd/rpc/fcelive023'])
     print('Sandbox passed: preflight, conflicts, failed copy, install, live data, controls, drift, removal')
+
+    # Pin simulated inputs to their own hashes. Production pins stay untouched.
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def install_fixture(ver):
+        lib = root / ('usr/lib/fce'+ver)
+        if ver == '022':
+            write('root/flint4-fce-0.1.0/original',stock.decode())
+        else:
+            write('usr/lib/fce023/original',stock.decode())
+        home.write_text(stock.decode().replace('</body>',f'<script src="/js/fce-{ver}.js"></script></body>'))
+        targets={'service':'etc/init.d/fce'+ver, 'fce':'usr/lib/oui-httpd/rpc/fce',
+                 'fce.js':'www/js/fce-'+ver+'.js','live':'usr/lib/oui-httpd/rpc/fcelive'+ver}
+        parts=['core.lua','dns.lua','observe.sh','tick.sh','watch.sh']
+        targets.update({p:'usr/lib/fce'+ver+'/'+p for p in parts})
+        files={}
+        for name,dest in targets.items():
+            value=(root/'pkg'/name).read_text().replace('0.2.3-rc.3','0.2.3-rc.2')
+            if ver=='022':
+                value='legacy '+name
+                if name=='service':
+                    value="""#!/bin/sh
+cd "$BOX"
+case "$1" in
+  start) touch old-running; sed s/fce023/fce020/g active >rules;;
+  running) test -f old-running;;
+  stop) rm -f old-running;;
+  enabled) test -f old-enabled;;
+  disable) rm -f old-enabled;;
+  enable) touch old-enabled;;
+esac
+"""
+            files[name]=write(dest,value,name=='service')
+        write('pkg/sources.sha',''.join(f'{ver} {n} {digest(p)}\n' for n,p in files.items()))
+        order=['service','live']+(['fce'] if ver=='023' else [])+['fce.js']+parts
+        paths=[home]+[files[n] for n in order]
+        active=lib/'active.sha'
+        active.write_text(''.join(f'{digest(p)}  {p}\n' for p in paths))
+        return {p:p.read_bytes() for p in [home,active,*files.values()]}
+
+    def unchanged(snapshot):
+        for path, data in snapshot.items():
+            assert path.read_bytes()==data, path
+
+    action('rollback',False)
+    rc2=install_fixture('023')
+    assert 'No changes' in action('upgrade-check')
+    unchanged(rc2)
+    action('upgrade')
+    action('upgrade',False)
+    action('remove',False)
+    save=Path((root/'usr/lib/fce023/previous').read_text().strip())
+    before=(save/'fce').read_bytes()
+    (save/'fce').write_text('damaged')
+    action('rollback',False)
+    assert 'rc.3' in js.read_text()
+    (save/'fce').write_bytes(before)
+    action('rollback')
+    unchanged(rc2)
+    # Force failure after the first atomic replacement.
+    mv=write('bin/mv','''#!/bin/sh
+if [ "$2" = "$BOX/usr/lib/oui-httpd/rpc/fce" ]; then exit 18; fi
+exec /bin/mv "$@"
+''',True)
+    assert 'Previous version restored' in action('upgrade',False)
+    mv.unlink()
+    unchanged(rc2)
+    for path in rc2:
+        if path!=home:
+            path.unlink()
+    shutil.rmtree(root/'usr/lib/fce023')
+    legacy=install_fixture('022')
+    action('upgrade')
+    assert not (root/'running').exists()
+    action('rollback')
+    unchanged(legacy)
+    write('old-running','')
+    write('old-enabled','')
+    write('tmp/fce022/minutes','15')
+    old_rules=active_chain.replace('fce023','fce020')
+    chain.write_text(old_rules.replace('fce020-ip','changed'))
+    action('upgrade',False)
+    chain.write_text(old_rules)
+    conflict.write_text('changed')
+    action('upgrade',False)
+    conflict.write_bytes(legacy[conflict])
+    assert 'No changes' in action('upgrade-check')
+    unchanged(legacy)
+    broken=write('fail-start','')
+    result=action('upgrade',False)
+    assert 'Previous version restored' in result,result
+    broken.unlink()
+    unchanged(legacy)
+    assert chain.read_text()==old_rules and (root/'old-enabled').exists() and (root/'old-running').exists()
+    action('upgrade')
+    assert (root/'running').exists() and (root/'enabled').exists()
+    assert not (root/'old-running').exists() and not (root/'old-enabled').exists()
+    assert chain.read_text()==active_chain and (root/'tmp/fce023/minutes').read_text().strip()=='15'
+    action('rollback')
+    unchanged(legacy)
+    assert chain.read_text()==old_rules and (root/'old-enabled').exists() and (root/'old-running').exists()
+    assert not (root/'enabled').exists() and not (root/'running').exists()
+    print('Migration passed: RC2 and 0.2.2, stopped/running, integrity, failed replacement/start, rollback')

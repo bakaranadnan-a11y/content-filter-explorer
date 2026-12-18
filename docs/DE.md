@@ -1,8 +1,8 @@
 # Inhaltsfilter-Explorer für den Flint 4
 
-**v0.2.3-rc.2** ist ein experimenteller Kandidat für die erste eigenständige Installation. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
+**v0.2.3-rc.3** ist ein experimenteller Kandidat für Neuinstallationen und Upgrades. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
 
-**Wenn bei dir schon FCE läuft, behalte diese Version.** Dieser Kandidat bietet keinen Upgrade-Pfad. Er erwartet die unveränderte Startseite und die passenden Originaldateien der Firmware 4.11.0 Beta 7 auf dem GL-BE14000 mit Revision `r32295+935-c25265953b`.
+**Teste zuerst auf einem separaten Gerät.** RC3 unterstützt unveränderte Installationen von v0.2.2 und v0.2.3-rc.2. Voraussetzung ist die Firmware 4.11.0 Beta 7 auf dem GL-BE14000 mit Revision `r32295+935-c25265953b`.
 
 ## Ohne Router ausprobieren
 
@@ -12,9 +12,28 @@ Entpacke das gesamte ZIP und öffne [demo/index.html](../demo/index.html) lokal 
 
 Die ersten drei Reiter zeigen Zuordnungen aus den Filterregeln, Apps und die aktuelle IP-Sperrliste. Das Live-Protokoll gruppiert IPv4-Pakete nach Quelle, Ziel und Regel. Die Paketanzahl sagt nichts über die Anzahl besuchter Webseiten aus. DNS-Hinweise gelten für das ganze Netz. Eine IP kann zu mehreren Domains gehören.
 
-Die Erfassung bleibt nach der Installation aus. Nach dem Start liegt der Verlauf im RAM. Die Auswahl von 5, 15, 30 oder 60 Minuten gilt für alle Admin-Sitzungen. Pause hält die Anzeige an. Die Erfassung läuft weiter. CSV-Dateien können Gerätenamen und Netzwerkdaten enthalten.
+Die Erfassung bleibt nach einer Neuinstallation aus. Nach dem Start liegt der Verlauf im RAM. Die Auswahl von 5, 15, 30 oder 60 Minuten gilt für alle Admin-Sitzungen. Pause hält die Anzeige an. Die Erfassung läuft weiter. CSV-Dateien können Gerätenamen und Netzwerkdaten enthalten.
 
-## Test auf einem separaten Gerät
+## Upgrade und Rückkehr zur vorherigen Version
+
+Sichere die Routerkonfiguration separat und halte einen zweiten Zugang bereit. Schließe das Admin Panel. Ersetze die Beispieladresse im entpackten RC3-Ordner.
+
+```sh
+ROUTER=192.0.2.1
+sh flint4.sh upgrade-check "$ROUTER"
+```
+
+Die Vorprüfung verändert die laufende Installation nicht. Bei v0.2.2 muss die ursprüngliche Startseite unter `/root/flint4-fce-0.1.0/original` vorhanden sein. Bei Abweichungen abbrechen.
+
+1. Erst nach bestandener Prüfung mit `sh flint4.sh upgrade "$ROUTER"` aktualisieren. Den ausgegebenen Sicherungspfad unter `/root/fce-upgrade.XXXXXX` aufbewahren.
+2. Mit `sh flint4.sh status "$ROUTER"` prüfen. Admin Panel ohne Cache neu laden und Version, Live-Protokoll und Zeitraum kontrollieren.
+3. Bei Bedarf mit `sh flint4.sh rollback "$ROUTER"` aus dem RC3-Ordner zurückwechseln. Den Zustand mit den Werkzeugen der alten Version prüfen. Während einer Migration ist `remove` gesperrt.
+
+RC2 behält den laufenden Dienst. Bei v0.2.2 übernimmt RC3 den Dienststatus, den Autostart und die aktive Verlaufsdauer. Die bisherigen Dateien bleiben für die Rückkehr erhalten. Die Paketzähler können zurückgesetzt werden. Der RAM-Verlauf gehört nicht zur Sicherung. Alte Laufzeitdaten können bis zum Neustart im RAM bleiben.
+
+Bei Fehlern während der Umstellung versucht das Skript, den vorherigen Stand wiederherzustellen. Bei Stromausfall, fehlendem Speicher oder abgebrochener Wiederherstellung können manuelle Schritte nötig sein. Sicherung und Terminalausgabe aufbewahren.
+
+## Neuinstallation auf einem separaten Gerät
 
 Lies vorher die [Installationsanleitung](INSTALL.md). Sichere die Konfiguration und eigene Dateien separat. Halte einen zweiten Zugang bereit. Die Skripte benötigen SSH als root. Die Beispieladresse ist durch die eigene Routeradresse zu ersetzen. Im entpackten Hauptordner starten.
 

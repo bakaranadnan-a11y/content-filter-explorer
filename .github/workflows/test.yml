@@ -11,10 +11,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Save private main history for RC2 desktop sync
+      - name: Save private main history for RC3 desktop sync
         if: github.event_name == 'push' && github.repository == 'bakaranadnan-a11y/content-filter-explorer' && github.event.repository.private && github.ref == 'refs/heads/main'
         run: |
-          if grep -qxF '0.2.3-rc.2' VERSION; then
+          if grep -qxF '0.2.3-rc.3' VERSION; then
             mkdir -p result
             git bundle create result/main.bundle HEAD
             git bundle verify result/main.bundle

@@ -1,4 +1,4 @@
-/* Flint4 Content Filter Explorer 0.2.3-rc.2 */
+/* Flint4 Content Filter Explorer 0.2.3-rc.3 */
 (() => {
   'use strict';
   let preferred='auto';
@@ -57,7 +57,7 @@
   const button=(s,fn)=>{const b=make('button',s);b.type='button';b.onclick=fn;return b};
   const d=make('dialog'),head=make('header'),tabs=make('section'),tools=make('section'),info=make('p'),area=make('article'),foot=make('footer'),q=make('input');
   d.setAttribute('aria-label',L('Inhaltsfilter-Explorer','Content Filter Explorer'));
-  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3-rc.2');
+  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3-rc.3');
   badge.className='badge';title.append(badge);
   const lang=make('select');
   lang.setAttribute('aria-label','Language / Sprache');
@@ -311,7 +311,7 @@
     try{
       const r=await window.$rpcRequest('call',['sid','fce','get_snapshot',{}],{timeout:15000});
       if(!d.open)return;
-      if(r.version!=='0.2.3-rc.2')throw Error();
+      if(r.version!=='0.2.3-rc.3')throw Error();
       for(const k of ['domains','apps','ips','notes'])if(!Array.isArray(r[k])){
         if(!r[k]||Object.keys(r[k]).length)throw Error();r[k]=[];
       }
