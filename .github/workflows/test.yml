@@ -1,0 +1,16 @@
+name: Offline tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install Lua for the test runner
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Check source, test fixtures and lifecycle
+        run: sh tests/run.sh
