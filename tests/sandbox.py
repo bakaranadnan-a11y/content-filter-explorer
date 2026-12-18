@@ -1,0 +1,192 @@
+"""Simulate one stock router in a temporary directory. No SSH or nft calls to the host."""
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+repo = Path(__file__).resolve().parents[1]
+stock = b'<html><body>test firmware</body></html>\n'
+stock_hash = hashlib.sha256(stock).hexdigest()
+original_chain = """table inet filter {
+ chain parental_control { # handle 5
+  type filter hook forward priority mangle - 10; policy accept;
+  ip daddr @GL_DPI_BLOCK counter name "block" drop # handle 6
+  ct label "netify-allow" counter packets 0 bytes 0 accept # handle 7
+  ct label "netify-block" counter name "block" drop # handle 8
+ }
+}
+"""
+active_chain = original_chain.replace('  ip daddr', '''  ip daddr @GL_DPI_BLOCK update @fce023_ip { ip saddr . ip daddr timeout 5m counter } comment "fce023-ip" # handle 23
+  ip daddr''').replace('  ct label "netify-block"', '''  ct label "netify-block" update @fce023_dpi { ip saddr . ip daddr timeout 5m counter } comment "fce023-dpi" # handle 24
+  ct label "netify-block"''')
+
+def write(name, data, executable=False):
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data)
+    if executable:
+        path.chmod(0o755)
+    return path
+
+def run(*command, success=True):
+    result = subprocess.run(command, cwd=root/'pkg', env=env, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
+    if (result.returncode == 0) != success:
+        raise AssertionError((command, result.returncode, result.stdout))
+    return result.stdout
+
+def action(mode, success=True):
+    return run('sh', 'router.sh', mode, success=success)
+
+with tempfile.TemporaryDirectory(prefix='fce-test-') as tmp:
+    root = Path(tmp).resolve()
+    # Always rewrite the package copy, including all absolute router paths.
+    env = dict(os.environ, BOX=str(root), PATH=str(root/'bin')+':'+os.environ['PATH'])
+    for directory in ['www/js', 'usr/lib/oui-httpd/rpc', 'etc/init.d', 'root']:
+        (root/directory).mkdir(parents=True)
+    for file in (repo/'router').iterdir():
+        if file.name == 'manifest':
+            continue
+        code = re.sub(r'(?<![a-zA-Z0-9_])/(www|tmp|etc|usr|root)(?=/|\s|$|["\x27])',
+                      lambda m: str(root)+m[0], file.read_text(), flags=re.M)
+        code = code.replace('4e87911beee74359c73bcd1c65b2dc5ed14db458c6213f7535118f94ff9211a6', stock_hash)
+        for tag in ['e02cd6292acd27e230ad1ed38347c73bef6462285aa4538755e535c91594ecff',
+                    '1ee24aff1241655ca5a96fb4c17cbbf3795e20e133952ce2a57a309c198c7b92']:
+            code = code.replace(tag, stock_hash)
+        if file.name == 'service':
+            code = '''#!/bin/sh
+set -eu
+cd "$BOX"
+case "$1" in
+  start) mkdir -m 700 tmp/fce023; touch running
+    (cd tmp/fce023; sh "$BOX/usr/lib/fce023/tick.sh")
+    echo "$(date +%s) 0 0 0" >tmp/fce023/state;;
+  running|status) test -f running;;
+  stop) rm -f running;;
+  enabled) test -f enabled;;
+  disable) rm -f enabled;;
+  enable) touch enabled;;
+  *) exit 99;;
+esac
+'''
+        write('pkg/'+file.name, code)
+    home = write('www/gl_home.html', stock.decode())
+    write('www/views/gl-sdk4-ui-contentprotection.common.js.gz', stock.decode())
+    write('usr/lib/lua/oui/rpc.lua', stock.decode())
+    board = write('tmp/sysinfo/board_name','glinet,gl-be14000')
+    write('etc/openwrt_release',"DISTRIB_REVISION='r32295+935-c25265953b'\n")
+    fw = write('etc/version.type','beta7')
+    write('etc/netifyd/nfa-block.d/10-app-content-protection.conf',"app=='sample';\n")
+    write('etc/netifyd/netify-categories.json','{}')
+    write('etc/netifyd/netify-apps.conf','app:1:netify.sample\ndom:1:ads.example.test\n')
+    write('tmp/run/dnsmasq/gl_dpi.conf','nftset=/ads.example.test/4#inet#filter#GL_DPI_BLOCK\n')
+    chain = write('rules',original_chain)
+    write('active',active_chain)
+    write('original',original_chain)
+    write('bin/nft','''#!/bin/sh
+set -eu
+case "$*" in
+  "-a list chain inet filter parental_control") cat "$BOX/rules";;
+  "list sets inet") echo 'table inet filter { }';;
+  "list set inet filter GL_DPI_BLOCK") echo 'set GL_DPI_BLOCK { elements = { 203.0.113.23 } }';;
+  "-n list set inet filter fce023_ip") echo 'set fce023_ip { elements = { 192.0.2.1 . 203.0.113.23 counter packets 17 bytes 800 expires 299s } }';;
+  "-n list set inet filter fce023_dpi") echo 'set fce023_dpi { }';;
+  "-c -f plan") grep -q 'handle 6 ip daddr' plan; grep -q 'handle 8 ct label' plan
+    if grep -Eq 'drop|accept|flush' plan; then exit 87; fi;;
+  "-c -f undo") grep -q 'handle 23$' undo; grep -q 'handle 24$' undo
+    test "$(wc -l <undo)" -eq 4;;
+  "-f plan") cp "$BOX/active" "$BOX/rules";;
+  "-f undo") cp "$BOX/original" "$BOX/rules";;
+  *) echo "Unexpected nft $*" >&2; exit 98;;
+esac
+''',True)
+    for name, body in {'id':'echo 0','flock':'exit 0','sleep':'exit 0','uci':'echo 1',
+                       'ubus':'echo dnsmasq.dns','ls':"echo 'drwx------ 2 0 0 test'",
+                       'ssh':'touch "$BOX/ssh-called"; exit 91'}.items():
+        write('bin/'+name,'#!/bin/sh\n'+body+'\n',True)
+    write('mock.lua','''package.loaded.cjson={decode=function() return {} end}
+package.loaded.ubus={connect=function() return {subscribe=function() end} end}
+package.loaded.uloop={init=function() end,timer=function()return {set=function()end,cancel=function()end} end}
+''')
+    env['LUA_INIT']='@'+str(root/'mock.lua')
+    # No production path is allowed through the sandbox boundary.
+    for path in (root/'pkg').iterdir():
+        if path.name not in ['perf.sh','fce.js']:
+            assert not re.search(r'(?<![\w/])/(www|tmp|usr|etc|root)(/|\s|$)',path.read_text().replace(str(root),'BOX')),path
+    for args in [('install',),('install','-V'),('install','bad host'),('bad','test')]:
+        run('sh',str(repo/'flint4.sh'),*args,success=False)
+    assert not (root/'ssh-called').exists()
+    # Check that the host builds the expected tarball without contacting any router.
+    write('bin/ssh', '''#!/bin/sh
+set -eu
+[ "$1" = -T ] && [ "$2" = root@192.0.2.1 ]
+case "$3" in *'sh router.sh check') ;; *) exit 99;; esac
+tar -tf - >"$BOX/payload"
+''', True)
+    run('sh',str(repo/'flint4.sh'),'check','192.0.2.1')
+    assert set((root/'payload').read_text().splitlines()) == {
+        'manifest', 'core.lua', 'dns.lua', 'fce', 'fce.js', 'live', 'observe.sh',
+        'perf.sh', 'router.sh', 'service', 'tick.sh', 'watch.sh'}
+
+    board.write_text('other')
+    action('install',False)
+    board.write_text('glinet,gl-be14000')
+    fw.write_text('beta8')
+    action('install',False)
+    fw.write_text('beta7')
+    home.write_text('different')
+    action('install',False)
+    home.write_bytes(stock)
+    conflict=write('usr/lib/oui-httpd/rpc/fce','previous code')
+    action('install',False)
+    assert conflict.read_text()=='previous code'
+    conflict.unlink()
+    chain.write_text(original_chain.replace('ct label "netify-allow"','ct label "changed"'))
+    action('install',False)
+    chain.write_text(original_chain)
+    assert 'Preflight passed' in action('check')
+    assert home.read_bytes()==stock and not conflict.exists()
+    # Inject a write failure after staging, verify automatic cleanup.
+    cp=write('bin/cp','#!/bin/sh\nif [ "$1" = live ]; then exit 17; fi\nexec /bin/cp "$@"\n',True)
+    action('install',False)
+    cp.unlink()
+    assert home.read_bytes()==stock and not (root/'usr/lib/fce023').exists()
+    assert 'Installed.' in action('install')
+    assert home.read_text().count('fce-023.js')==1 and not (root/'running').exists()
+    action('install',False)
+    action('enable',False)
+    action('start')
+    assert chain.read_text()==active_chain and not (root/'enabled').exists()
+    chain.write_text(original_chain)
+    run('sh','-c','cd "$BOX/tmp/fce023" && sh "$BOX/usr/lib/fce023/tick.sh"')
+    assert chain.read_text()==active_chain
+    action('enable')
+    assert (root/'enabled').exists()
+    action('disable')
+    assert (root/'running').exists() and not (root/'enabled').exists()
+    run('lua',str(repo/'tests/core.lua'))
+    chain.write_text(active_chain.replace('fce023-ip','unrelated'))
+    tick=['sh','-c','cd "$BOX/tmp/fce023" && sh "$BOX/usr/lib/fce023/tick.sh"']
+    run(*tick,success=False)
+    assert 'unrelated' in chain.read_text()
+    action('stop',False)
+    assert 'unrelated' in chain.read_text()
+    chain.write_text(active_chain)
+    action('stop')
+    assert chain.read_text()==original_chain and not (root/'tmp/fce023').exists()
+    action('start')
+    js=root/'www/js/fce-023.js'
+    original_js=js.read_text()
+    js.write_text('changed')
+    action('remove',False)
+    assert js.read_text()=='changed'
+    js.write_text(original_js)
+    action('remove')
+    assert chain.read_text()==original_chain and home.read_bytes()==stock
+    assert not any((root/path).exists() for path in ['enabled','running','tmp/fce023',
+      'www/js/fce-023.js','usr/lib/fce023','etc/init.d/fce023','usr/lib/oui-httpd/rpc/fce',
+      'usr/lib/oui-httpd/rpc/fcelive023'])
+    print('Sandbox passed: preflight, conflicts, failed copy, install, live data, controls, drift, removal')
