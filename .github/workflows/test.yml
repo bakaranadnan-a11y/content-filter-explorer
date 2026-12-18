@@ -1,5 +1,5 @@
 name: Offline tests
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -7,10 +7,32 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node 24
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Save private main history for RC2 desktop sync
+        if: github.event_name == 'push' && github.repository == 'bakaranadnan-a11y/content-filter-explorer' && github.event.repository.private && github.ref == 'refs/heads/main'
+        run: |
+          if grep -qxF '0.2.3-rc.2' VERSION; then
+            mkdir -p result
+            git bundle create result/main.bundle HEAD
+            git bundle verify result/main.bundle
+          fi
       - name: Install Lua for the test runner
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Check source, test fixtures and lifecycle
         run: sh tests/run.sh
+      - name: Check English and German in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          mkdir -p result
+          FCE_SHOTS=result node tests/browser.cjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node 24
+        if: always() && github.event_name == 'push' && github.event.repository.private
+        with:
+          name: fce-review
+          path: result/
+          retention-days: 1
