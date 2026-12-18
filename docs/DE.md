@@ -1,6 +1,6 @@
 # Inhaltsfilter-Explorer für den Flint 4
 
-**v0.2.3-rc.1** ist ein experimenteller Kandidat für die erste eigenständige Installation. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
+**v0.2.3-rc.2** ist ein experimenteller Kandidat für die erste eigenständige Installation. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
 
 **Wenn bei dir schon FCE läuft, behalte diese Version.** Dieser Kandidat bietet keinen Upgrade-Pfad. Er erwartet die unveränderte Startseite und die passenden Originaldateien der Firmware 4.11.0 Beta 7 auf dem GL-BE14000 mit Revision `r32295+935-c25265953b`.
 
@@ -39,3 +39,14 @@ Nur bei erfolgreicher Prüfung auf einem geeigneten Testgerät fortfahren. Bei A
 Vor einem Firmwarewechsel mit dem passenden Paket entfernen. Die separate Sicherung in `/root/fce-023.*/` bleibt erhalten. Bei einem Abbruch den Zustand per SSH prüfen. Keine alte Startseite in eine andere Firmware kopieren.
 
 [Zur Projektseite](../README.md) · [Daten und Grenzen](DATA.md)
+
+## Sprache und Bildschirmfotos
+
+Im Kopf des Explorers kannst du zwischen **Automatisch**, **Deutsch** und **English** wechseln. Der Browser merkt sich die Auswahl, sofern lokaler Speicher verfügbar ist. Beim Wechsel öffnet sich derselbe Reiter mit zurückgesetzten Filtern. Die Erfassung und die Verlaufsdauer auf dem Router bleiben unverändert.
+
+Diese vier maskierten Aufnahmen stammen aus dem praktischen Einsatz von v0.2.2.
+
+![Schaltfläche im Admin Panel](screenshots/01-Content-Filter.png)
+![Live-Protokoll](screenshots/02-Live-Monitor.png)
+![Gemeinsame Zieladresse](screenshots/03-Shared-IP.png)
+![Mögliche Domains](screenshots/04-Possible-Domains.png)

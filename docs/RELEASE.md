@@ -1,10 +1,10 @@
 # Pre-release checklist
 
-**Proposed tag** `v0.2.3-rc.1` · **Title** Content Filter Explorer for Flint 4 — first standalone test build
+**Proposed tag** `v0.2.3-rc.2` · **Title** Content Filter Explorer for Flint 4 — English and German language switch
 
 ## Draft release notes
 
-This is the first standalone test build of Content Filter Explorer. Try the included offline demo to explore the live log and shared-IP details. The router package targets a clean GL-BE14000 on 4.11.0 Beta 7 with matching panel files. Existing prototype users should stay on their current build. Live monitoring and autostart require separate commands. Read the installation and privacy guides before testing.
+This is the English and German language switch of Content Filter Explorer. Try the included offline demo to explore the live log and shared-IP details. The router package targets a clean GL-BE14000 on 4.11.0 Beta 7 with matching panel files. Existing prototype users should stay on their current build. Live monitoring and autostart require separate commands. Read the installation and privacy guides before testing.
 
 ## Maintainer verification
 
