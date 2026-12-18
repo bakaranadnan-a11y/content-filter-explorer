@@ -9,6 +9,7 @@ class Element {
     this.classList={toggle(){},remove(){}};
   }
   append(...items){this.children.push(...items)}
+  remove(){}
   after(node){this.nextElementSibling=node}
   replaceChildren(...items){this.children=items}
   child(tag){const e=new Element(tag);this.append(e);return e}
@@ -26,11 +27,11 @@ class Element {
 }
 async function test(language){
   const anchor=new Element('li');
-  class Observer {constructor(callback){this.observe=callback}}
+  class Observer {disconnect(){}constructor(callback){this.observe=callback}}
   let csv;
   const window={};
   const ctx=vm.createContext({window,document:{createElement:t=>new Element(t),
-    addEventListener(){},querySelector:()=>anchor,querySelectorAll:()=>[]},
+    addEventListener(){},removeEventListener(){},querySelector:()=>anchor,querySelectorAll:()=>[]},
     navigator:{language},MutationObserver:Observer,setTimeout(){},clearTimeout(){},
     Blob,URL:{createObjectURL(blob){csv=blob;return 'blob:test'}}});
   for(const path of ['demo/sample.js','router/fce.js'])vm.runInContext(source(path),ctx);
@@ -50,7 +51,7 @@ async function test(language){
   assert(all().some(e=>e.textContent==='east.example.test'));
   byTag('dialog')[1].close();
   await click('Pause');
-  const [device,history]=byTag('select');
+  const [lang,device,history]=byTag('select');
   device.value='192.0.2.12';device.onchange();
   assert.equal(byTag('tbody')[0].children.length,2);
   const input=byTag('input')[0];input.value='west.example.test';input.oninput();
@@ -61,6 +62,9 @@ async function test(language){
   await click(de?'Fortsetzen':'Resume');
   history.value='30';await history.onchange();await tick();
   assert.equal((await window.$rpcRequest('call',['sid','fcelive023','get_live',{}])).minutes,30);
+  lang.value=de?'en':'de';lang.onchange();await tick();
+  assert(byTag('button').some(b=>b.textContent===(de?'Ambiguous':'Mehrdeutig')));
+  const menu=byTag('select')[0];menu.value='auto';menu.onchange();await tick();
   await click(de?'Schließen':'Close');
   assert.equal(byTag('tbody').length,0);
   console.log(language,'simulated UI passed');

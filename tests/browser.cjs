@@ -8,7 +8,10 @@ const path = require('node:path');
  try {
   for (const locale of ['en-GB','de-DE']) {
    const de=locale==='de-DE';
-   const page=await browser.newPage({locale});
+   const page=await browser.newPage({locale,viewport:{width:1140,height:940}});
+   const capture=async name=>{
+     if(!de && process.env.FCE_SHOTS)await page.locator('dialog[open]').first().screenshot({path:path.join(process.env.FCE_SHOTS,name+'.png')});
+   };
    const errors=[];
    page.on('pageerror',err=>errors.push(String(err)));
    page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())});
@@ -21,9 +24,15 @@ const path = require('node:path');
    const button=name=>page.getByRole('button',{name,exact:true});
    await button(de?'Inhaltsfilter-Explorer öffnen':'Open Content Filter Explorer').click();
    await page.getByText('east.example.test',{exact:true}).waitFor();
+   await capture('01-Domains');
+   await page.getByRole('button',{name:/^Apps ·/}).click();
+   await capture('02-Apps');
    await button(de?'Live-Protokoll':'Live log').click();
+   await button(de?'Mehrdeutig':'Ambiguous').waitFor();
+   await capture('03-Live');
    await button(de?'Mehrdeutig':'Ambiguous').click();
    await page.getByText('west.example.test',{exact:true}).waitFor();
+   await capture('04-Shared-IP');
    await page.keyboard.press('Escape');
    await button('Pause').click();
    await page.locator('.options select').first().selectOption('192.0.2.12');
@@ -36,6 +45,10 @@ const path = require('node:path');
    await button(de?'Fortsetzen':'Resume').click();
    await page.locator('.options select').last().selectOption('30');
    await page.getByText(de?/Verlauf für alle/:/History changed/).waitFor();
+   const menu=page.getByLabel('Language / Sprache');
+   await menu.selectOption(de?'en':'de');
+   await button(de?'Ambiguous':'Mehrdeutig').waitFor();
+   await menu.selectOption('auto');
    await button(de?'Schließen':'Close').click();
    await page.locator('dialog[open]').waitFor({state:'detached'});
    assert.deepEqual(errors,[]);
