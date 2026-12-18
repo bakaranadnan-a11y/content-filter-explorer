@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.3-rc.1 · Unreleased
+## 0.2.3-rc.2 · Private testing
+
+- Switch between English, German and browser detection in the explorer header. The browser remembers the choice when storage is available.
+- Show the English offline demo in the project overview and keep the original screenshots in the German guide.
+- Exercise both locales in Chrome and use Node 24 actions for checkout and test artifacts.
+
+[Deutsche Versionshinweise](docs/RELEASE-DE.md)
+
+## 0.2.3-rc.1 · Private testing
 
 - Bring the rule snapshot backend and live monitor into one clean-install package.
 - Require an explicit SSH target. Check stock firmware files and reject older FCE installations.

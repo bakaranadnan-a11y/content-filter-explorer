@@ -1,14 +1,14 @@
 # Content Filter Explorer for Flint 4
 
-**v0.2.3-rc.1** · Experimental · English / Deutsch · [MIT](LICENSE) · [Deutsche Anleitung](docs/DE.md)
+**v0.2.3-rc.2** · Experimental · English / Deutsch · [MIT](LICENSE) · [Deutsche Anleitung](docs/DE.md)
 
 When a page stops loading after you turn on Content Filtering, which rule got in the way? Content Filter Explorer (FCE) adds a button below the counters in the GL.iNet Admin Panel. Pick a device, reload the page, then pause the log to inspect the blocked IPv4 packets.
 
 [Try the offline demo](#try-the-offline-demo) · [Installation and removal](docs/INSTALL.md) · [How it works](docs/DATA.md) · [Forum discussion](https://forum.gl-inet.com/t/flint-4-content-filter-explorer-see-what-your-router-is-actually-blocking/74004)
 
-> **Test status** — The screenshots show the earlier v0.2.2 running on a Flint 4. This candidate introduces a standalone installer for a clean device. Its installation and removal have been simulated. Hardware and browser verification are pending. Existing FCE users should keep their current installation.
+> **Test status** — The English screenshots show the offline demo with fictional clients. The German guide includes the earlier v0.2.2 router captures. This candidate introduces a standalone installer for a clean device. Its installation and removal have been simulated. Hardware verification is pending. Existing FCE users should keep their current installation.
 
-![Live log with local device names and source addresses redacted](docs/screenshots/02-Live-Monitor.png)
+![Live log with fictional devices](docs/en/03-Live.png)
 
 ## Try the offline demo
 
@@ -18,7 +18,7 @@ Download the source ZIP, extract it, then open [demo/index.html](demo/index.html
 2. Select **Laptop**. Its two rows show an IP list match and a Netify match.
 3. Click **Ambiguous** to see two possible domains for one IP. Search for `east.example.test` to find the row again.
 
-German browsers use German labels. Other browsers use English.
+Choose **Automatic**, **English** or **Deutsch** beside the title. Automatic uses German for German browsers and English otherwise. Your browser saves this preference locally when available. Switching languages resets the view filters and reopens the current tab.
 
 ## What the four tabs tell you
 
@@ -33,9 +33,9 @@ Search, sort and export the filtered results as CSV. Live view refreshes every f
 
 **A packet count is not a website count.** Many websites can use the same destination address. DNS answers observed by the router apply across the network. Even a single suggested domain cannot establish what a particular person visited.
 
-| Entry point | Shared address | Possible domains |
+| Domain mappings | Selected apps | Shared destination |
 | --- | --- | --- |
-| [![Panel](docs/screenshots/01-Content-Filter.png)](docs/screenshots/01-Content-Filter.png) | [![Ambiguous row](docs/screenshots/03-Shared-IP.png)](docs/screenshots/03-Shared-IP.png) | [![Candidate list](docs/screenshots/04-Possible-Domains.png)](docs/screenshots/04-Possible-Domains.png) |
+| [![Domains](docs/en/01-Domains.png)](docs/en/01-Domains.png) | [![Apps](docs/en/02-Apps.png)](docs/en/02-Apps.png) | [![Possible domains](docs/en/04-Shared-IP.png)](docs/en/04-Shared-IP.png) |
 
 ## Router compatibility
 
