@@ -1,0 +1,15 @@
+.DS_Store
+._*
+.env*
+*.key
+*.pem
+*.tar*
+*.csv
+*.log
+*.zip
+*.bak
+*.bin
+*.conf
+*.apk
+node_modules/
+dist/

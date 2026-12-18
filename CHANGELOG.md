@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.2.3-rc.1 · Unreleased
+
+- Bring the rule snapshot backend and live monitor into one clean-install package.
+- Require an explicit SSH target. Check stock firmware files and reject older FCE installations.
+- Separate UI installation, monitoring and boot startup. Verify file integrity before removal.
+- Give this candidate its own service, live RPC and observer names.
+- Add English and German browser labels, an offline demo, test fixtures and a release checklist.
+
+This is a new installation path. The earlier prototypes are not upgrade packages for this candidate.
+
+## 0.2.2 · Private prototype
+
+Device selection, shared-IP details, summary cards, configurable RAM history and a watcher for filter reloads. [Forum screenshots and feedback](https://forum.gl-inet.com/t/flint-4-content-filter-explorer-see-what-your-router-is-actually-blocking/74004).
+
+## 0.2.0–0.2.1 · Private prototypes
+
+Live IPv4 packet groups and network-wide DNS hints.
+
+## 0.1.0–0.1.1 · Private prototypes
+
+Domain, application and IP views inside the GL.iNet Admin Panel.
