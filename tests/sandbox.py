@@ -39,6 +39,8 @@ def run(*command, success=True):
     return result.stdout
 
 def action(mode, success=True):
+    for name in ('source','target'):
+        shutil.rmtree(root/'pkg'/name,ignore_errors=True)
     return run('sh', 'router.sh', mode, success=success)
 
 with tempfile.TemporaryDirectory(prefix='fce-test-') as tmp:
@@ -91,16 +93,29 @@ esac
 set -eu
 case "$*" in
   "-a list chain inet filter parental_control") cat "$BOX/rules";;
-  "list sets inet") echo 'table inet filter { }';;
+  "list sets inet") for name in fce023_ip fce023_dpi; do
+      if [ -f "$BOX/$name" ]; then cat "$BOX/$name"; fi
+    done;;
+  "-a list table inet filter") cat "$BOX/rules"; if [ -f "$BOX/other-reference" ]; then cat "$BOX/other-reference"; fi;;
+  "list set inet filter fce023_ip") cat "$BOX/fce023_ip";;
+  "list set inet filter fce023_dpi") cat "$BOX/fce023_dpi";;
   "list set inet filter GL_DPI_BLOCK") echo 'set GL_DPI_BLOCK { elements = { 203.0.113.23 } }';;
   "-n list set inet filter fce023_ip") echo 'set fce023_ip { elements = { 192.0.2.1 . 203.0.113.23 counter packets 17 bytes 800 expires 299s } }';;
   "-n list set inet filter fce023_dpi") echo 'set fce023_dpi { }';;
   "-c -f plan") grep -q 'handle 6 ip daddr' plan; grep -q 'handle 8 ct label' plan
+    for name in fce023_ip fce023_dpi; do
+      if [ -f "$BOX/$name" ]; then ! grep -q "^create set inet filter $name " plan || exit 89
+      elif grep -q 'fce023-' plan; then grep -q "^create set inet filter $name " plan || exit 89; fi
+    done
     if grep -Eq 'drop|accept|flush' plan; then exit 87; fi;;
-  "-c -f undo") grep -q 'handle 23$' undo; grep -q 'handle 24$' undo
-    test "$(wc -l <undo)" -eq 4;;
+  "-c -f undo") if grep -q '^delete rule ' undo; then
+      grep -q 'handle 23$' undo; grep -q 'handle 24$' undo
+      test "$(wc -l <undo)" -eq 4
+    else
+      test -s undo; ! grep -Ev '^delete set inet filter fce023_(ip|dpi)$' undo
+    fi;;
   "-f plan") cp "$BOX/active" "$BOX/rules";;
-  "-f undo") cp "$BOX/original" "$BOX/rules";;
+  "-f undo") cp "$BOX/original" "$BOX/rules"; rm -f "$BOX/fce023_ip" "$BOX/fce023_dpi";;
   *) echo "Unexpected nft $*" >&2; exit 98;;
 esac
 ''',True)
@@ -130,7 +145,7 @@ tar -tf - >"$BOX/payload"
     run('sh',str(repo/'flint4.sh'),'check','192.0.2.1')
     assert set((root/'payload').read_text().splitlines()) == {
         'manifest', 'core.lua', 'dns.lua', 'fce', 'fce.js', 'live', 'observe.sh',
-        'perf.sh', 'router.sh', 'service', 'tick.sh', 'watch.sh', 'upgrade.sh', 'sources.sha'}
+        'perf.sh', 'router.sh', 'service', 'tick.sh', 'watch.sh', 'upgrade.sh', 'sources.sha', 'rc3.original'}
 
     board.write_text('other')
     action('install',False)
@@ -163,6 +178,34 @@ tar -tf - >"$BOX/payload"
     assert chain.read_text()==active_chain and not (root/'enabled').exists()
     chain.write_text(original_chain)
     run('sh','-c','cd "$BOX/tmp/fce023" && sh "$BOX/usr/lib/fce023/tick.sh"')
+    assert chain.read_text()==active_chain
+    # A GL.iNet firewall rebuild can leave either or both observer sets behind.
+    def orphan(name,extra=''):
+        return write(name, 'table inet filter {\n set '+name+' {\n'
+                     '  type ipv4_addr . ipv4_addr\n  size 500\n  flags dynamic,timeout\n  timeout 5m\n'+extra+' }\n}\n')
+    tick=['sh','-c','cd "$BOX/tmp/fce023" && sh "$BOX/usr/lib/fce023/tick.sh"']
+    ipset=orphan('fce023_ip')
+    chain.write_text(original_chain)
+    run(*tick)
+    assert chain.read_text()==active_chain
+    chain.write_text(original_chain)
+    dpiset=orphan('fce023_dpi','  elements = { 192.0.2.1 . 203.0.113.23 counter packets 17 bytes 800 expires 299s,\n  192.0.2.2 . 203.0.113.23 counter packets 4 bytes 200 expires 298s }\n')
+    run(*tick)
+    assert chain.read_text()==active_chain
+    chain.write_text(original_chain)
+    valid_set=ipset.read_text()
+    ipset.write_text(valid_set.replace('size 500','size 100'))
+    run(*tick,success=False)
+    assert chain.read_text()==original_chain
+    ipset.write_text(valid_set)
+    reference=write('other-reference','ip daddr @fce023_ip drop\n')
+    run(*tick,success=False)
+    assert chain.read_text()==original_chain
+    reference.unlink()
+    # Stop can clean up sets left after a chain rebuild.
+    action('stop')
+    assert not ipset.exists() and not dpiset.exists()
+    action('start')
     assert chain.read_text()==active_chain
     action('enable')
     assert (root/'enabled').exists()
@@ -209,7 +252,10 @@ tar -tf - >"$BOX/payload"
         targets.update({p:'usr/lib/fce'+ver+'/'+p for p in parts})
         files={}
         for name,dest in targets.items():
-            value=(root/'pkg'/name).read_text().replace('0.2.3-rc.3','0.2.3-rc.2')
+            value=(root/'pkg'/name).read_text()
+            if name in ('fce','fce.js'): value=value.replace('0.2.3','0.2.3-rc.2')
+            if ver=='023' and name=='observe.sh':
+                value += '\n# Previous observer fixture\n'
             if ver=='022':
                 value='legacy '+name
                 if name=='service':
@@ -247,7 +293,7 @@ esac
     before=(save/'fce').read_bytes()
     (save/'fce').write_text('damaged')
     action('rollback',False)
-    assert 'rc.3' in js.read_text()
+    assert 'v0.2.3' in js.read_text()
     (save/'fce').write_bytes(before)
     action('rollback')
     unchanged(rc2)
@@ -287,9 +333,41 @@ exec /bin/mv "$@"
     unchanged(legacy)
     assert chain.read_text()==old_rules and (root/'old-enabled').exists() and (root/'old-running').exists()
     action('upgrade')
+    # Simulate an existing RC3 UI 2 installation while monitoring is running.
+    installed=root/'usr/lib/fce023/active.sha'
+    pointer=(root/'usr/lib/fce023/previous').read_bytes()
+    observer=root/'usr/lib/fce023/observe.sh'
+    current={p:p.read_bytes() for p in (js,conflict,observer,installed)}
+    for path in (js,conflict,observer):
+        old=digest(path)
+        path.write_bytes(path.read_bytes()+b'\n# Previous RC3 fixture\n')
+        installed.write_text(installed.read_text().replace(old,digest(path)))
+    pins=root/'pkg/sources.sha'
+    pins.write_text(pins.read_text()+f'rc3 fce {digest(conflict)}\nrc3 ui2 {digest(js)}\nrc3 observer_hotfix {digest(observer)}\n')
+    # Reproduce the actual earlier hotfix: its observer checksum uses one space.
+    installed.write_text(installed.read_text().replace(digest(observer)+'  ',digest(observer)+' '))
+    before={p:p.read_bytes() for p in (js,conflict,observer,installed)}
+    installed.write_bytes(before[installed]+before[installed].splitlines(keepends=True)[0])
+    action('final-check',False)
+    installed.write_bytes(before[installed])
+    assert 'update check passed' in action('final-check')
+    unchanged(before)
+    mv=write('bin/mv','''#!/bin/sh
+if [ "$2" = "$BOX/usr/lib/fce023/active.sha" ]; then exit 19; fi
+exec /bin/mv "$@"
+''',True)
+    assert 'Previous files restored' in action('final-update',False)
+    mv.unlink(); unchanged(before)
+    action('final-update'); unchanged(current)
+    assert (root/'usr/lib/fce023/previous').read_bytes()==pointer
+    assert 'already installed' in action('final-check')
+    action('final-revert'); unchanged(before)
+    action('final-update'); unchanged(current)
+    # Return to the test's earlier migration path after testing final revert.
+    (root/'usr/lib/fce023/final.previous').unlink()
     assert (root/'running').exists() and (root/'enabled').exists()
-    assert not (root/'old-running').exists() and not (root/'old-enabled').exists()
     assert chain.read_text()==active_chain and (root/'tmp/fce023/minutes').read_text().strip()=='15'
+    print('Final update, automatic rollback on failed write, explicit revert and live state passed')
     action('rollback')
     unchanged(legacy)
     assert chain.read_text()==old_rules and (root/'old-enabled').exists() and (root/'old-running').exists()

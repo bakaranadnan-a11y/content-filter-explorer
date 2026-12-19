@@ -45,10 +45,16 @@ const path = require('node:path');
    await button(de?'Fortsetzen':'Resume').click();
    await page.locator('.options select').last().selectOption('30');
    await page.getByText(de?/Verlauf für alle/:/History changed/).waitFor();
-   const menu=page.getByLabel('Language / Sprache');
-   await menu.selectOption(de?'en':'de');
-   await button(de?'Ambiguous':'Mehrdeutig').waitFor();
-   await menu.selectOption('auto');
+   assert.equal(await page.getByLabel('Language / Sprache').count(),0);
+   const counters=page.locator('.blocked-count-container');
+   const enLabel='BLOCKED TOTAL 146,555 BLOCKED TODAY 83,750';
+   const deLabel='GESPERRT GESAMT 10,027 HEUTE GEBLOCKT 10,027';
+   for(const [label,isGerman] of [[de?enLabel:deLabel,!de],['TOTAL BLOQUEADO',false],[deLabel,true],[enLabel,false],[de?deLabel:enLabel,de]]){
+     await counters.evaluate((e,t)=>e.textContent=t,label);
+     await button(isGerman?'Mehrdeutig':'Ambiguous').waitFor();
+   }
+   assert.equal(await page.locator('.badge').textContent(),'v0.2.3');
+   assert.match(await page.locator('.badge').getAttribute('title'),/RPC 0.2.3/);
    await button(de?'Schließen':'Close').click();
    await page.locator('dialog[open]').waitFor({state:'detached'});
    assert.deepEqual(errors,[]);

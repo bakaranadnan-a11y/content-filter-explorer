@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 · Private testing
+
+- Follow the panel language automatically; use English for unsupported panel languages.
+- Simplify the version badge and expose RPC details in its tooltip.
+- Recover known orphan observer sets after firewall rebuilds.
+- Update a known RC3 installation with verified backup, integrity checks and `final-revert`.
+
 ## 0.2.3-rc.3 · Private testing
 
 - Check known v0.2.2 and RC2 installations before upgrading and verify a local rollback copy.

@@ -27,7 +27,8 @@ class Element {
 }
 async function test(language){
   const anchor=new Element('li');
-  class Observer {disconnect(){}constructor(callback){this.observe=callback}}
+  let update;
+  class Observer {disconnect(){}constructor(callback){this.observe=update=callback}}
   let csv;
   const window={};
   const ctx=vm.createContext({window,document:{createElement:t=>new Element(t),
@@ -51,7 +52,7 @@ async function test(language){
   assert(all().some(e=>e.textContent==='east.example.test'));
   byTag('dialog')[1].close();
   await click('Pause');
-  const [lang,device,history]=byTag('select');
+  const [device,history]=byTag('select');
   device.value='192.0.2.12';device.onchange();
   assert.equal(byTag('tbody')[0].children.length,2);
   const input=byTag('input')[0];input.value='west.example.test';input.oninput();
@@ -62,11 +63,36 @@ async function test(language){
   await click(de?'Fortsetzen':'Resume');
   history.value='30';await history.onchange();await tick();
   assert.equal((await window.$rpcRequest('call',['sid','fcelive023','get_live',{}])).minutes,30);
-  lang.value=de?'en':'de';lang.onchange();await tick();
-  assert(byTag('button').some(b=>b.textContent===(de?'Ambiguous':'Mehrdeutig')));
-  const menu=byTag('select')[0];menu.value='auto';menu.onchange();await tick();
+  const request=window.$rpcRequest;
+  let reads=0;
+  window.$rpcRequest=(op,args)=>{if(args[2]==='get_snapshot')reads++;return request(op,args)};
+  const english='BLOCKED TOTAL 146,555 BLOCKED TODAY 83,750';
+  const german='GESPERRT GESAMT 10,027 HEUTE GEBLOCKT 10,027';
+  assert.equal(byTag('select').length,3); // Device, history, page size.
+  for(const [label,isGerman] of [[de?english:german,!de],['TOTAL BLOQUEADO',false],[german,true],[english,false],[de?german:english,de]]){
+    anchor.textContent=label;update();await tick();
+    assert(byTag('button').some(b=>b.textContent===(isGerman?'Mehrdeutig':'Ambiguous')));
+  }
+  assert(all().some(e=>e.textContent==='v0.2.3' && e.title.includes('RPC 0.2.3')));
+  assert.equal(reads,0);
   await click(de?'Schließen':'Close');
   assert.equal(byTag('tbody').length,0);
-  console.log(language,'simulated UI passed');
+  const open=de?'Inhaltsfilter-Explorer öffnen':'Open Content Filter Explorer';
+  const base=await request('call',['sid','fce','get_snapshot',{}]);
+  for(const [response,expected] of [
+    [{...base,version:'0.1.0'},'RPC 0.1.0'],
+    [{...base,version:'0.2.2'},'RPC 0.2.2'],
+    [{...base,version:'9.9.9'},'RPC 9.9.9'],
+    [{...base,version:'0.1.0',apps:[['bad']]},de?'Ungültige':'Invalid snapshot'],
+    [{denied:true,version:'0.1.0'},de?'Administrator':'administrator'],
+    [{failed:true},de?'Filterregeln nicht lesen':'could not read']
+  ]){
+    window.$rpcRequest=async(op,args)=>args[2]==='get_snapshot'?response:request(op,args);
+    await click(open);
+    assert(all().some(e=>String(e.textContent).includes(expected)||String(e.title).includes(expected)),expected);
+    assert.equal(byTag('tbody').length,expected.startsWith('RPC ')?1:0);
+    await click(de?'Schließen':'Close');
+  }
+  console.log(language,'simulated UI, legacy, malformed, unknown and denied snapshots passed');
 }
 test('en-GB').then(()=>test('de-DE')).catch(err=>{console.error(err);process.exitCode=1});

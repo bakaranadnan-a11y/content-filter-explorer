@@ -1,6 +1,6 @@
 # Pre-release checklist
 
-**Proposed tag** `v0.2.3-rc.3` · **Title** Content Filter Explorer for Flint 4 — verified upgrade and rollback
+**Proposed tag** `v0.2.3` · **Title** Content Filter Explorer for Flint 4 — verified upgrade and rollback
 
 ## Draft release notes
 

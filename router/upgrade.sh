@@ -73,6 +73,7 @@ restore(){
   if [ "$old" = 023 ]; then
     restore_file "$save/fce.js" "$js" "$(hash fce.js)"
     restore_file "$save/fce" "$rpc" "$(hash fce)"
+    restore_file "$save/observe.sh" "$lib/observe.sh" "$(hash observe.sh)"
     restore_file "$save/active.sha" "$lib/active.sha" "$(hash next.list)"
     rm -f "$lib/previous"
   else
@@ -182,8 +183,8 @@ source_files
 echo "Verified backup $save"
 created=0 started=0
 if [ "$old" = 023 ]; then
-  # Only the JS and snapshot RPC changed since RC2.
-  sed -e "s/^$(pin fce) /$(hash fce) /" -e "s/^$(pin fce.js) /$(hash fce.js) /" old.list >next.list
+  # Update the UI, snapshot RPC and watcher recovery logic from RC2.
+  sed -e "s/^$(pin fce) /$(hash fce) /" -e "s/^$(pin fce.js) /$(hash fce.js) /" -e "s/^$(pin observe.sh) /$(hash observe.sh) /" old.list >next.list
 fi
 trap 'restore; exit 1' EXIT
 trap 'exit 1' INT TERM HUP
@@ -215,6 +216,7 @@ if [ "$old" = 022 ]; then
 else
   replace fce.js "$js" "$(pin fce.js)"
   replace fce "$rpc" "$(pin fce)"
+  replace observe.sh "$lib/observe.sh" "$(pin observe.sh)"
   replace next.list "$lib/active.sha" "$(hash old.list)"
 fi
 sha256sum -c "$lib/active.sha"

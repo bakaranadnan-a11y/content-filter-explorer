@@ -1,10 +1,22 @@
-/* Flint4 Content Filter Explorer 0.2.3-rc.3 */
+/* Flint4 Content Filter Explorer 0.2.3 */
 (() => {
   'use strict';
-  let preferred='auto';
-  try { preferred=localStorage.getItem('fce.language') || 'auto'; } catch {}
-  function build(language,initialTab,reopen){
-  const german=language==='de'||(language!=='en'&&/^de(?:-|$)/i.test(navigator.language));
+  const anchorSelector='.contentprotection-wrapper .blocked-count-container';
+  function resolveLanguage(anchor){
+    // Vue may render after the script loads. Only inspect the panel's own counters.
+    const labels=(anchor?.textContent||'').replace(/\s+/g,' ').toLowerCase();
+    if(/gesperrt *gesamt|heute *geblockt/.test(labels))return 'de';
+    if(/blocked *total|blocked *today/.test(labels))return 'en';
+    let vm=anchor?.closest?.('.contentprotection-wrapper')?.__vue__;
+    for(let i=0;vm && i<10;i++,vm=vm.$parent){
+      const panel=vm.$i18n?.locale;
+      if(typeof panel==='string' && panel)return panel.split(/[-_]/)[0].toLowerCase()==='de'?'de':'en';
+    }
+    if(labels.trim())return 'en'; // Unsupported panel language.
+    return String(navigator.language).split(/[-_]/)[0].toLowerCase()==='de'?'de':'en';
+  }
+  function build(initialTab,reopen,snapshot){
+  const german=resolveLanguage(document.querySelector(anchorSelector))==='de';
   const locale=german?'de-DE':'en-GB';
   const L=(de,en)=>german?de:en;
   const labelIP=L('IP-Liste','IP list');
@@ -57,24 +69,19 @@
   const button=(s,fn)=>{const b=make('button',s);b.type='button';b.onclick=fn;return b};
   const d=make('dialog'),head=make('header'),tabs=make('section'),tools=make('section'),info=make('p'),area=make('article'),foot=make('footer'),q=make('input');
   d.setAttribute('aria-label',L('Inhaltsfilter-Explorer','Content Filter Explorer'));
-  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3-rc.3');
+  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3');
   badge.className='badge';title.append(badge);
-  const lang=make('select');
-  lang.setAttribute('aria-label','Language / Sprache');
-  for(const [code,label] of [['auto',L('Automatisch','Automatic')],['en','English'],['de','Deutsch']]){
-    lang.append(option(label,code));
-  }
-  lang.value=language;
-  lang.onchange=()=>{
-    try { localStorage.setItem('fce.language',lang.value); } catch {}
+  badge.title='FCE v0.2.3';
+  function rebuild(){
+    const wasOpen=d.open;
+    const cached=wasOpen?data:null;
     observer.disconnect();
     document.removeEventListener('visibilitychange',visibility);
     resetLive();
-    d.close();
+    if(wasOpen)d.close();
     bar.remove();
-    build(lang.value,key,true);
-  };
-  title.append(lang);
+    build(key,wasOpen,cached);
+  }
   head.append(title,button(L('Schließen','Close'),()=>d.close()));
   q.type='search';q.placeholder=L('Domain, App oder IP suchen','Search domains, apps or IPs');q.setAttribute('aria-label',q.placeholder);
   const columns={domains:['Domain','App',L('Regel','Rule')],apps:['App',L('Regel','Rule'),'Domains'],ips:[L('IP-Adresse oder Bereich','IP address or range')],live:[L('Zuletzt ≈','Last seen ≈'),L('Quelle','Source'),L('Ziel-IP','Destination IP'),L('Regel','Rule'),L('Pakete','Packets'),L('DNS- / App-Hinweis','DNS / app hint')]};
@@ -303,18 +310,31 @@
     }));render();
   }
   const refresh=button(L('Aktualisieren','Refresh'),()=>{if(key==='live' && data){waiting=false;pause.textContent='Pause';fetchLive()}else load()});
-  async function load(){
+  async function load(cached){
     if(pending)return;
     resetLive();pending=true;data=null;refresh.disabled=csv.disabled=q.disabled=true;
     for(const node of [area,tabs,foot,summary,devices,details])node.replaceChildren();
     info.textContent=L('Filterregeln werden gelesen …','Reading filter rules …');
     try{
-      const r=await window.$rpcRequest('call',['sid','fce','get_snapshot',{}],{timeout:15000});
+      const r=cached||await window.$rpcRequest('call',['sid','fce','get_snapshot',{}],{timeout:15000});
       if(!d.open)return;
-      if(r.version!=='0.2.3-rc.3')throw Error();
+      if(r?.denied){info.textContent=L('Bitte erneut als Administrator anmelden.','Please sign in again as administrator.');return}
+      if(r?.failed){info.textContent=L('Router konnte die Filterregeln nicht lesen. Bitte aktualisieren.','Router could not read filter rules. Please refresh.');return}
+      const rpcVersion=typeof r?.version==='string' && /^[a-z0-9._+-]{1,48}$/i.test(r.version)
+        ?r.version:L('unbekannt','unknown');
+      // Validate the stable snapshot shape below. A UI asset can briefly see
+      // the previous, schema-compatible RPC response after a panel change.
       for(const k of ['domains','apps','ips','notes'])if(!Array.isArray(r[k])){
-        if(!r[k]||Object.keys(r[k]).length)throw Error();r[k]=[];
+        if(!r[k]||typeof r[k]!=='object'||Object.keys(r[k]).length)throw Error();r[k]=[];
       }
+      const string=x=>typeof x==='string';
+      const valid=(list,...checks)=>list.every(row=>Array.isArray(row)&&row.length===checks.length&&checks.every((check,i)=>check(row[i])));
+      if(!valid(r.apps,string,string,n=>Number.isSafeInteger(n)&&n>=0)||
+         !valid(r.domains,string,string,string)||!valid(r.ips,string)||!r.notes.every(string)){
+        info.textContent=L('Ungültige Filterdaten für Version ','Invalid snapshot for version ')+r.version;
+        return;
+      }
+      badge.title='FCE v0.2.3 · RPC '+rpcVersion+' · Live fcelive023';
       data=r;data.live=[];indexIcons();domainMap.clear();
       for(const [domain,app] of r.domains){
         const name=domain.toLowerCase();
@@ -332,13 +352,14 @@
   const open=button(L('Inhaltsfilter-Explorer öffnen','Open Content Filter Explorer'),()=>{d.showModal();load()});
   open.className='open';root.append(css,open,d);
   function mount(){
-    const anchor=document.querySelector('.contentprotection-wrapper .blocked-count-container');
+    const anchor=document.querySelector(anchorSelector);
     if(!anchor){if(d.open)d.close();bar.remove();resetLive();appIcons.clear();domainMap.clear();data=null;return}
+    if((resolveLanguage(anchor)==='de')!==german){rebuild();return}
     if(anchor.nextElementSibling!==bar)anchor.after(bar);
   }
   const observer=new MutationObserver(mount);
-  observer.observe(document.body,{childList:true,subtree:true});mount();
-  if(reopen){d.showModal();load()}
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true});mount();
+  if(reopen){d.showModal();load(snapshot);snapshot=null}
   }
-  build(['en','de'].includes(preferred)?preferred:'auto','domains',false);
+  build('domains',false);
 })();

@@ -1,6 +1,6 @@
 # Content Filter Explorer for Flint 4
 
-**v0.2.3-rc.3** · Experimental · English / Deutsch · [MIT](LICENSE) · [Deutsche Anleitung](docs/DE.md)
+**v0.2.3** · Experimental · English / Deutsch · [MIT](LICENSE) · [Deutsche Anleitung](docs/DE.md)
 
 When a page stops loading after you turn on Content Filtering, which rule got in the way? Content Filter Explorer (FCE) adds a button below the counters in the GL.iNet Admin Panel. Pick a device, reload the page, then pause the log to inspect the blocked IPv4 packets.
 
@@ -18,7 +18,9 @@ Download the source ZIP, extract it, then open [demo/index.html](demo/index.html
 2. Select **Laptop**. Its two rows show an IP list match and a Netify match.
 3. Click **Ambiguous** to see two possible domains for one IP. Search for `east.example.test` to find the row again.
 
-Choose **Automatic**, **English** or **Deutsch** beside the title. Automatic uses German for German browsers and English otherwise. Your browser saves this preference locally when available. Switching languages resets the view filters and reopens the current tab.
+For an existing RC3 installation, run `sh flint4.sh final-check ROUTER`, then `sh flint4.sh final-update ROUTER` on success. The update includes the watcher recovery fix and retains monitoring settings. `final-revert` restores the verified RC3 files.
+
+The Explorer follows the panel language automatically (German or English, with English for other panel languages). There is no separate language selector. Hover over the `v0.2.3` badge to see technical version details.
 
 ## What the four tabs tell you
 

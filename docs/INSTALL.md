@@ -23,7 +23,7 @@ sh flint4.sh upgrade-check "$ROUTER"
 
 This checks the firmware, original page, source hashes, monitor state, rules and DNS subscription without changing the installed version. For v0.2.2 keep the original file under `/root/flint4-fce-0.1.0/original`. If anything differs, investigate before continuing. Keep the panel closed during migration. After a successful check, run `sh flint4.sh upgrade "$ROUTER"`, record the backup directory and check `sh flint4.sh status "$ROUTER"`. Hard-refresh the panel and verify the version, live tab and retention.
 
-The upgrade saves and checks a private copy under `/root/fce-upgrade.XXXXXX`. RC2 replaces the snapshot RPC, JavaScript and checksums without restarting the service. Version 0.2.2 leaves its old files available, disables its service and switches the two observer rules if monitoring was running. Monitoring, boot preference and the active retention interval carry over. Live counters can reset. RAM history is excluded from the backup. The old runtime directory may remain until reboot.
+The upgrade saves and checks a private copy under `/root/fce-upgrade.XXXXXX`. The upgrade from RC2 replaces the snapshot RPC, JavaScript, observer script and checksums without restarting the service. Version 0.2.2 leaves its old files available, disables its service and switches the two observer rules if monitoring was running. Monitoring, boot preference and the active retention interval carry over. Live counters can reset. RAM history is excluded from the backup. The old runtime directory may remain until reboot.
 
 Use **`sh flint4.sh rollback "$ROUTER"`** from the same package to revert an intact upgrade. For v0.2.2 this restores the original service settings. RC2 keeps current monitoring settings. Reload the panel and check with the previous version's tools. Regular removal is blocked while a migration record exists.
 
@@ -69,6 +69,17 @@ Expect a running service and two observers ahead of the existing drop rules. A h
 | `enable "$ROUTER"` | Enable boot startup after a successful start. |
 | `disable "$ROUTER"` | Disable boot startup. Current monitoring continues. |
 | `stop "$ROUTER"` | Disable startup, stop monitoring, clear FCE runtime data and remove recognized observers. The UI remains. |
+
+## Update RC3 to 0.2.3
+
+For a known RC3 installation, use:
+
+```sh
+sh flint4.sh final-check "$ROUTER"
+sh flint4.sh final-update "$ROUTER"
+```
+
+Run the update only after the check passes. The UI, snapshot RPC and observer are replaced together, with a verified backup under `/root/fce-final.*`. Monitoring, retention and boot preference remain in place. The observer can reuse matching unreferenced FCE sets left after a firewall rebuild. Reload the panel without cache. Use `final-revert` to restore the prior RC3 files before using the earlier package for rollback or removal.
 
 ## Remove before upgrading firmware
 

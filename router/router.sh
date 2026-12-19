@@ -34,7 +34,7 @@ if [ "$mode" = status ]; then
       if [ -f "$ram/health" ]; then head -1 "$ram/health"; fi
       if [ -f "$ram/state" ]; then head -1 "$ram/state"; fi
     fi
-  else echo "FCE 0.2.3-rc.3 service absent"; fi
+  else echo "FCE 0.2.3 service absent"; fi
   exit 0
 fi
 if [ "$mode" = perf ]; then exec sh perf.sh; fi
@@ -51,6 +51,129 @@ build_page(){
   sed 's|</body>|<script src="/js/fce-023.js"></script></body>|' "$1" >updated
   grep -qF '/js/fce-023.js' updated || fail "No script anchor"
 }
+# In-place final update from the known RC3 builds. Keep runtime and migration records.
+case "$mode" in
+  final-check|final-update|final-revert)
+    private "$lib"
+    build_page "$lib/original"
+    matches "$home" "$(hash updated)"
+    matches "$svc" "$(hash service)"
+    matches "$api" "$(hash live)"
+    for part in core.lua dns.lua tick.sh watch.sh; do matches "$lib/$part" "$(hash "$part")"; done
+    for extra in "$js.gz" "$js.br"; do
+      if [ -e "$extra" ] || [ -L "$extra" ]; then fail "Unexpected compressed script"; fi
+    done
+    index=$lib/active.sha
+    record=$lib/final.previous
+    # Older RC3 recovery builds serialized one checksum with a single space.
+    # Compare the complete ordered list after normalizing only separators.
+    matches_index(){
+      [ -f "$1" ] && [ ! -L "$1" ] || fail "Missing or unsafe checksum index $1"
+      awk 'NF != 2 || length($1) != 64 || $1 !~ /^[0-9a-f]+$/ {exit 1} {print $1 "  " $2}' "$1" >normalized.index || fail "Invalid checksum index $1"
+      matches normalized.index "$(hash "$2")"
+    }
+    sha256sum "$home" "$svc" "$api" "$rpc" "$js" "$lib/core.lua" "$lib/dns.lua" "$lib/observe.sh" "$lib/tick.sh" "$lib/watch.sh" >old.index
+    matches_index "$index" old.index
+    sha256sum -c "$index"
+    pin_rc3(){ awk -v k="$1" '$1=="rc3" && $2==k {print $3}' sources.sha; }
+    verify_rc3(){
+      matches "$1/fce" "$(pin_rc3 fce)"
+      j=$(hash "$1/fce.js")
+      case "$j" in "$(pin_rc3 ui0)"|"$(pin_rc3 ui1)"|"$(pin_rc3 ui2)") ;; *) fail "Unknown RC3 interface";; esac
+      matches "$1/fce.js" "$j"
+      o=$(hash "$1/observe.sh")
+      case "$o" in "$(pin_rc3 observer)"|"$(pin_rc3 observer_hotfix)"|"$(hash observe.sh)") ;; *) fail "Unknown RC3 observer";; esac
+      matches "$1/observe.sh" "$o"
+    }
+    # The check accepts an active observer or the original rules with orphan sets.
+    inspect_final(){
+      if nft -a list chain inet filter parental_control | grep -q 'fce023_'; then sh observe.sh verify
+      else sh observe.sh check; fi
+    }
+    inspect_final
+    mkdir source target
+    cp -p "$rpc" source/fce; cp -p "$js" source/fce.js
+    cp -p "$lib/observe.sh" source/observe.sh; cp -p "$index" source/active.sha
+    matches "$rpc" "$(hash source/fce)"; matches "$js" "$(hash source/fce.js)"
+    matches "$lib/observe.sh" "$(hash source/observe.sh)"
+    if [ "$mode" = final-revert ]; then
+      matches "$rpc" "$(hash fce)"; matches "$js" "$(hash fce.js)"
+      matches "$lib/observe.sh" "$(hash observe.sh)"
+      [ -f "$record" ] && [ ! -L "$record" ] || fail "No final update backup"
+      backup=$(cat "$record")
+      case "$backup" in /root/fce-final.??????) ;; *) fail "Invalid backup path";; esac
+      case "${backup##*.}" in *[!A-Za-z0-9]*) fail "Invalid backup name";; esac
+      private "$backup"
+      verify_rc3 "$backup"
+      for part in fce fce.js observe.sh active.sha; do
+        [ -f "$backup/$part" ] && [ ! -L "$backup/$part" ] || fail "Unsafe backup file"
+        cp -p "$backup/$part" "target/$part"
+      done
+    else
+      if [ "$(hash "$rpc")" = "$(hash fce)" ] && [ "$(hash "$js")" = "$(hash fce.js)" ] && [ "$(hash "$lib/observe.sh")" = "$(hash observe.sh)" ]; then
+        echo "FCE 0.2.3 already installed. No changes."; exit 0
+      fi
+      [ ! -e "$record" ] && [ ! -L "$record" ] || fail "Existing final update record"
+      verify_rc3 source
+      for part in fce fce.js observe.sh; do cp "$part" "target/$part"; done
+    fi
+    sed -e "s/^$(hash source/fce) /$(hash target/fce) /" -e "s/^$(hash source/fce.js) /$(hash target/fce.js) /" -e "s/^$(hash source/observe.sh) /$(hash target/observe.sh) /" old.index >new.index
+    if [ "$mode" = final-revert ]; then matches_index target/active.sha new.index
+    else cp new.index target/active.sha; fi
+    if [ "$mode" = final-check ]; then echo "FCE 0.2.3 update check passed. No changes."; exit 0; fi
+    if [ "$mode" = final-update ]; then
+      backup=$(mktemp -d /root/fce-final.XXXXXX)
+      for part in fce fce.js observe.sh active.sha; do
+        cp -p "source/$part" "$backup/$part"
+        matches "$backup/$part" "$(hash "source/$part")"
+      done
+      echo "Verified backup $backup"
+    fi
+    replace_final(){
+      [ "$(hash "$2")" != "$(hash "$1")" ] || return 0
+      matches "$2" "$3"
+      stage=$(mktemp -d "${2%/*}/.fce-final.XXXXXX")
+      cp -p "$2" "$stage/new"
+      cat "$1" >"$stage/new"
+      matches "$stage/new" "$(hash "$1")"
+      matches "$2" "$3"
+      if ! mv "$stage/new" "$2"; then rm -f "$stage/new"; rmdir "$stage"; return 1; fi
+      rmdir "$stage"
+    }
+    patch_files(){
+      from=$1 to=$2
+      replace_final "$to/fce" "$rpc" "$(hash "$from/fce")"
+      replace_final "$to/fce.js" "$js" "$(hash "$from/fce.js")"
+      replace_final "$to/observe.sh" "$lib/observe.sh" "$(hash "$from/observe.sh")"
+      replace_final "$to/active.sha" "$index" "$(hash "$from/active.sha")"
+    }
+    on_failure(){
+      result=$?
+      trap - EXIT INT TERM HUP
+      if [ "$result" != 0 ]; then
+        patch_files target source
+        sha256sum -c "$index"
+        echo "Previous files restored." >&2
+      fi
+      exit "$result"
+    }
+    trap on_failure EXIT
+    trap 'exit 1' INT TERM HUP
+    patch_files source target
+    sha256sum -c "$index"
+    inspect_final
+    if [ "$mode" = final-update ]; then
+      record_stage=$(mktemp "$lib/.final-record.XXXXXX")
+      printf '%s\n' "$backup" >"$record_stage"
+      if ! mv "$record_stage" "$record"; then rm -f "$record_stage"; exit 1; fi
+    else rm "$record"; fi
+    trap - EXIT INT TERM HUP
+    echo "FCE $mode complete. Reload the panel without cache."
+    exit 0;;
+esac
+if [ "$mode" = rollback ] || [ "$mode" = remove ]; then
+  if [ -e "$lib/final.previous" ] || [ -L "$lib/final.previous" ]; then fail "Use final-revert before the earlier rollback or removal"; fi
+fi
 switchpage(){
   stage=$(mktemp -d /www/.fce.XXXXXX)
   cp -p "$home" "$stage/page"
@@ -73,7 +196,7 @@ assert(api.get_snapshot().denied and live.get_live().state=="denied")
 assert(not live.set_retention({minutes=60}).ok)
 role="root"
 local s=api.get_snapshot()
-assert(s.version=="0.2.3-rc.3" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
+assert(s.version=="0.2.3" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
 for _,note in ipairs(s.notes) do assert(not note:find("IP%-Liste")) end
 print("Apps",#s.apps,"Domain mappings",#s.domains,"IP entries",#s.ips)
 LUA

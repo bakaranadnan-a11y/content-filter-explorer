@@ -1,8 +1,12 @@
 # Inhaltsfilter-Explorer für den Flint 4
 
-**v0.2.3-rc.3** ist ein experimenteller Kandidat für Neuinstallationen und Upgrades. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
+**v0.2.3** ist ein experimenteller Kandidat für Neuinstallationen und Upgrades. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
 
 **Teste zuerst auf einem separaten Gerät.** RC3 unterstützt unveränderte Installationen von v0.2.2 und v0.2.3-rc.2. Voraussetzung ist die Firmware 4.11.0 Beta 7 auf dem GL-BE14000 mit Revision `r32295+935-c25265953b`.
+
+## Update von RC3 auf 0.2.3
+
+Mit `sh flint4.sh final-check ROUTER` wird die vorhandene Installation geprüft. Bei Erfolg aktualisiert `sh flint4.sh final-update ROUTER` die Oberfläche, die RPC-Version und den Wiederanlauf-Fix gemeinsam. Der Dienst und seine Einstellungen bleiben erhalten. Anschließend das Admin Panel ohne Cache neu laden. Die Sicherung kann mit `sh flint4.sh final-revert ROUTER` wiederhergestellt werden. Danach für weitere Änderungen das passende RC3-Paket verwenden.
 
 ## Ohne Router ausprobieren
 
@@ -55,13 +59,15 @@ Nur bei erfolgreicher Prüfung auf einem geeigneten Testgerät fortfahren. Bei A
 | `sh flint4.sh stop "$ROUTER"` | Erfassung und Autostart beenden, Laufzeitdaten und erkannte Messregeln entfernen. |
 | `sh flint4.sh remove "$ROUTER"` | FCE entfernen und geprüfte Startseite wiederherstellen. |
 
+Der Wiederanlauf-Fix ist in v0.2.3 enthalten. Der Watcher kann nach einem Firewall-Neuaufbau passende, unreferenzierte FCE-Sets weiterverwenden. Bei Fehlern zuerst `/tmp/fce023/action` prüfen.
+
 Vor einem Firmwarewechsel mit dem passenden Paket entfernen. Die separate Sicherung in `/root/fce-023.*/` bleibt erhalten. Bei einem Abbruch den Zustand per SSH prüfen. Keine alte Startseite in eine andere Firmware kopieren.
 
 [Zur Projektseite](../README.md) · [Daten und Grenzen](DATA.md)
 
 ## Sprache und Bildschirmfotos
 
-Im Kopf des Explorers kannst du zwischen **Automatisch**, **Deutsch** und **English** wechseln. Der Browser merkt sich die Auswahl, sofern lokaler Speicher verfügbar ist. Beim Wechsel öffnet sich derselbe Reiter mit zurückgesetzten Filtern. Die Erfassung und die Verlaufsdauer auf dem Router bleiben unverändert.
+FCE übernimmt die Sprache des Admin Panels automatisch. Deutsch und Englisch werden unterstützt; bei anderen Panel-Sprachen verwendet FCE Englisch. Die separate Sprachauswahl entfällt. Beim Sprachwechsel öffnet sich derselbe Reiter mit zurückgesetzten Filtern. Die technische RPC-Version steht im Tooltip der Versionsanzeige.
 
 Diese vier maskierten Aufnahmen stammen aus dem praktischen Einsatz von v0.2.2.
 
