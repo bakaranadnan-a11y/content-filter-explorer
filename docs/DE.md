@@ -1,12 +1,14 @@
 # Inhaltsfilter-Explorer für den Flint 4
 
-**v0.2.3** ist ein experimenteller Kandidat für Neuinstallationen und Upgrades. Die Bildschirmfotos zeigen v0.2.2 im praktischen Einsatz. Der neue Installer wurde bisher in einer Simulation geprüft. Ein Test auf echter Hardware steht aus.
+**v0.2.3** · Experimentell · [ZIP herunterladen](https://github.com/bakaranadnan-a11y/content-filter-explorer/archive/refs/tags/v0.2.3.zip) · [English](../README.md)
 
-**Teste zuerst auf einem separaten Gerät.** RC3 unterstützt unveränderte Installationen von v0.2.2 und v0.2.3-rc.2. Voraussetzung ist die Firmware 4.11.0 Beta 7 auf dem GL-BE14000 mit Revision `r32295+935-c25265953b`.
+Wir haben das Update von RC3 auf v0.2.3 auf einem Flint 4 (GL-BE14000) mit **Firmware 4.11.0 Beta 7** und Revision `r32295+935-c25265953b` getestet. Gerätefilter, Suche, Pause, Fortsetzen und der automatische Sprachwechsel zwischen Deutsch und Englisch funktionierten. Die vorübergehend gesperrte Testadresse `192.0.2.123` erschien im Live-Protokoll. Nach dem Hinzufügen und Entfernen der Regel lief die Erfassung jeweils wieder an.
+
+Die Bilder zeigen die Offline-Demo von v0.2.3 mit erfundenen Geräten. Neuinstallation und Rückkehr zur vorherigen Version müssen noch separat auf Hardware getestet werden.
 
 ## Update von RC3 auf 0.2.3
 
-Mit `sh flint4.sh final-check ROUTER` wird die vorhandene Installation geprüft. Bei Erfolg aktualisiert `sh flint4.sh final-update ROUTER` die Oberfläche, die RPC-Version und den Wiederanlauf-Fix gemeinsam. Der Dienst und seine Einstellungen bleiben erhalten. Anschließend das Admin Panel ohne Cache neu laden. Die Sicherung kann mit `sh flint4.sh final-revert ROUTER` wiederhergestellt werden. Danach für weitere Änderungen das passende RC3-Paket verwenden.
+Ersetze `ROUTER` durch die Adresse deines Routers. Mit `sh flint4.sh final-check ROUTER` wird die vorhandene Installation geprüft. Bei Erfolg aktualisiert `sh flint4.sh final-update ROUTER` die Oberfläche, die RPC-Version und den Wiederanlauf-Fix gemeinsam. Der Dienst und seine Einstellungen bleiben erhalten. Anschließend das Admin Panel ohne Cache neu laden. Die Sicherung kann mit `sh flint4.sh final-revert ROUTER` wiederhergestellt werden. Danach für weitere Änderungen das passende RC3-Paket verwenden.
 
 ## Ohne Router ausprobieren
 
@@ -20,7 +22,7 @@ Die Erfassung bleibt nach einer Neuinstallation aus. Nach dem Start liegt der Ve
 
 ## Upgrade und Rückkehr zur vorherigen Version
 
-Sichere die Routerkonfiguration separat und halte einen zweiten Zugang bereit. Schließe das Admin Panel. Ersetze die Beispieladresse im entpackten RC3-Ordner.
+Sichere die Routerkonfiguration separat und halte einen zweiten Zugang bereit. Schließe das Admin Panel. Für unveränderte Installationen von v0.2.2 oder v0.2.3-rc.2 starte im entpackten Ordner von v0.2.3 und ersetze die Beispieladresse.
 
 ```sh
 ROUTER=192.0.2.1
@@ -31,9 +33,9 @@ Die Vorprüfung verändert die laufende Installation nicht. Bei v0.2.2 muss die 
 
 1. Erst nach bestandener Prüfung mit `sh flint4.sh upgrade "$ROUTER"` aktualisieren. Den ausgegebenen Sicherungspfad unter `/root/fce-upgrade.XXXXXX` aufbewahren.
 2. Mit `sh flint4.sh status "$ROUTER"` prüfen. Admin Panel ohne Cache neu laden und Version, Live-Protokoll und Zeitraum kontrollieren.
-3. Bei Bedarf mit `sh flint4.sh rollback "$ROUTER"` aus dem RC3-Ordner zurückwechseln. Den Zustand mit den Werkzeugen der alten Version prüfen. Während einer Migration ist `remove` gesperrt.
+3. Bei Bedarf mit `sh flint4.sh rollback "$ROUTER"` aus demselben v0.2.3-Ordner zurückwechseln. Den Zustand mit den Werkzeugen der alten Version prüfen. Während einer Migration ist `remove` gesperrt.
 
-RC2 behält den laufenden Dienst. Bei v0.2.2 übernimmt RC3 den Dienststatus, den Autostart und die aktive Verlaufsdauer. Die bisherigen Dateien bleiben für die Rückkehr erhalten. Die Paketzähler können zurückgesetzt werden. Der RAM-Verlauf gehört nicht zur Sicherung. Alte Laufzeitdaten können bis zum Neustart im RAM bleiben.
+RC2 behält den laufenden Dienst. Bei v0.2.2 übernimmt v0.2.3 den Dienststatus, den Autostart und die aktive Verlaufsdauer. Die bisherigen Dateien bleiben für die Rückkehr erhalten. Die Paketzähler können zurückgesetzt werden. Der RAM-Verlauf gehört nicht zur Sicherung. Alte Laufzeitdaten können bis zum Neustart im RAM bleiben.
 
 Bei Fehlern während der Umstellung versucht das Skript, den vorherigen Stand wiederherzustellen. Bei Stromausfall, fehlendem Speicher oder abgebrochener Wiederherstellung können manuelle Schritte nötig sein. Sicherung und Terminalausgabe aufbewahren.
 
@@ -69,9 +71,9 @@ Vor einem Firmwarewechsel mit dem passenden Paket entfernen. Die separate Sicher
 
 FCE übernimmt die Sprache des Admin Panels automatisch. Deutsch und Englisch werden unterstützt; bei anderen Panel-Sprachen verwendet FCE Englisch. Die separate Sprachauswahl entfällt. Beim Sprachwechsel öffnet sich derselbe Reiter mit zurückgesetzten Filtern. Die technische RPC-Version steht im Tooltip der Versionsanzeige.
 
-Diese vier maskierten Aufnahmen stammen aus dem praktischen Einsatz von v0.2.2.
+| Domains | Apps |
+| --- | --- |
+| ![Domainregeln](de/01-Domains.png) | ![Apps](de/02-Apps.png) |
 
-![Schaltfläche im Admin Panel](screenshots/01-Content-Filter.png)
-![Live-Protokoll](screenshots/02-Live-Monitor.png)
-![Gemeinsame Zieladresse](screenshots/03-Shared-IP.png)
-![Mögliche Domains](screenshots/04-Possible-Domains.png)
+![Live-Protokoll](de/03-Live.png)
+![Mehrere mögliche Domains für eine IP](de/04-Shared-IP.png)

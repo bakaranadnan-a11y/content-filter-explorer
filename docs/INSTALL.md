@@ -1,8 +1,14 @@
-# Testing on a spare Flint 4
+# Installing and updating FCE v0.2.3
 
 [English overview](../README.md) · [Deutsch](DE.md) · [Privacy](DATA.md)
 
-This candidate is intended for experienced testers with a spare device and a recovery plan. The offline demo works without router changes. Keep your everyday router unchanged until separate hardware testing is complete.
+[Download v0.2.3](https://github.com/bakaranadnan-a11y/content-filter-explorer/archive/refs/tags/v0.2.3.zip) and extract the ZIP. The RC3 update was tested on one Flint 4 running 4.11.0 Beta 7. FCE remains experimental. Use a spare device for fresh installation and rollback tests.
+
+Choose the section for your current installation.
+
+- [RC3 to v0.2.3](#update-rc3-to-023)
+- [v0.2.2 or RC2 to v0.2.3](#upgrading-an-existing-installation)
+- [Fresh installation](#check-a-fresh-installation)
 
 ## Before you start
 
@@ -14,7 +20,7 @@ This candidate is intended for experienced testers with a spare device and a rec
 
 ## Upgrading an existing installation
 
-Use this section only on a test router running an unmodified v0.2.2 or v0.2.3-rc.2. RC1 and other builds are unsupported. From the extracted RC3 directory, replace the example address and run the check first.
+Use this section only on a test router running an unmodified v0.2.2 or v0.2.3-rc.2. RC1 and other builds are unsupported. From the extracted v0.2.3 directory, replace the example address and run the check first.
 
 ```sh
 ROUTER=192.0.2.1
@@ -61,7 +67,7 @@ sh flint4.sh start "$ROUTER"
 sh flint4.sh status "$ROUTER"
 ```
 
-Expect a running service and two observers ahead of the existing drop rules. A healthy watcher reports a Unix timestamp. The DNS status fields are snapshot time, IPv4 answers observed, active mappings and a capacity flag. Zero rows may simply mean no recent matching packets.
+Expect a running service and two observers ahead of the existing drop rules. After a filter rebuild, allow a watcher cycle, then check status again. If the observers are missing, inspect `/tmp/fce023/action` before making changes. A healthy watcher reports a Unix timestamp. The DNS status fields are snapshot time, IPv4 answers observed, active mappings and a capacity flag. Zero rows may simply mean no recent matching packets.
 
 | Command after `sh flint4.sh` | Effect |
 | --- | --- |
@@ -72,10 +78,11 @@ Expect a running service and two observers ahead of the existing drop rules. A h
 
 ## Update RC3 to 0.2.3
 
-For a known RC3 installation, use:
+From the extracted v0.2.3 directory, replace the example address with your router address.
 
 ```sh
-sh flint4.sh final-check "$ROUTER"
+ROUTER=192.0.2.1
+sh flint4.sh final-check "$ROUTER" &&
 sh flint4.sh final-update "$ROUTER"
 ```
 
