@@ -12,7 +12,7 @@ The screenshots use fictional devices from the v0.2.3 offline demo. Fresh instal
 
 Record results for the exact commit used to build the ZIP. Leave unfinished checks open.
 
-- [x] [GitHub Actions run 21](https://github.com/bakaranadnan-a11y/content-filter-explorer/actions/runs/50538030114) passed on the tagged commit `14b220a`.
+- [x] The offline and Chrome tests passed on the original v0.2.3 source tree before the commit metadata was anonymized. See [current test runs](https://github.com/bakaranadnan-a11y/content-filter-explorer/actions).
 - [ ] Try the offline demo in Chrome and Safari, English and German. Check mobile layout, pause, search, CSV, keyboard navigation and copy.
 - [ ] On a spare, backed-up target, verify the clean preflight and record the precise revision. Confirm unexpected page hashes fail without changes.
 - [ ] Install with monitoring off. Check the button, all tabs and access denial for a signed-out or non-admin client.
