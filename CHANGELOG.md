@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 · 2026-12-23
+
+- Make every app in the live log and shared-domain details a Google search link. Search for the app name in a new tab. Send no device, IP, DNS or referrer data. Link the Netify rule to a “Netify” search.
+- Accept the known first 0.2.4 build when updating to the revised links.
+- Add `update-check` and `update` for verified v0.2.3 installations, with a checked backup and automatic recovery after a failed file replacement. Keep the existing service and monitoring paths.
+
 ## 0.2.3 · Private testing
 
 - Follow the panel language automatically; use English for unsupported panel languages.

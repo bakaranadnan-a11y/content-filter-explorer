@@ -1,4 +1,4 @@
--- Flint4 Content Filter Explorer 0.2.3
+-- Flint4 Content Filter Explorer 0.2.4
 local function read(path)
   local f=assert(io.open(path,"r"))
   local data=f:read("*a")
@@ -63,7 +63,7 @@ local function snapshot()
     end
   end)
   if not ok then note("IP-Liste nicht vollständig lesbar") end
-  return {apps=apps,domains=domains,ips=ips,notes=notes,version="0.2.3"}
+  return {apps=apps,domains=domains,ips=ips,notes=notes,version="0.2.4"}
 end
 return {get_snapshot=function()
   if (require("oui.rpc").session() or {}).aclgroup~="root" then return {denied=true} end

@@ -1,8 +1,12 @@
 #!/bin/sh
 set -eu
+case "${1:-}" in
+  update-check) shift; exec sh "$(dirname "$0")/tools/netify-update.sh" check "$@";;
+  update) shift; exec sh "$(dirname "$0")/tools/netify-update.sh" install "$@";;
+esac
 cd "$(dirname "$0")/router"
 usage() {
-  echo "Usage: sh flint4.sh final-check|final-update|final-revert|check|install|upgrade-check|upgrade|rollback|status|start|stop|enable|disable|perf|remove ROUTER" >&2
+  echo "Usage: sh flint4.sh update-check|update|final-check|final-update|final-revert|check|install|upgrade-check|upgrade|rollback|status|start|stop|enable|disable|perf|remove ROUTER" >&2
   exit 2
 }
 [ "$#" -eq 2 ] || usage

@@ -51,6 +51,20 @@ async function test(language){
   assert(byTag('dialog')[1].open);
   assert(all().some(e=>e.textContent==='east.example.test'));
   byTag('dialog')[1].close();
+  const links=byTag('a').filter(e=>e.href?.startsWith('https://www.google.com/search?'));
+  assert(links.some(e=>new URL(e.href).searchParams.get('q')==='sample-stats'));
+  assert(links.some(e=>new URL(e.href).searchParams.get('q')==='Netify'));
+  for(const link of links){
+    const url=new URL(link.href);
+    assert.equal(url.origin,'https://www.google.com');
+    assert.equal(link.target,'_blank');
+    assert.equal(link.rel,'noopener noreferrer');
+    assert.equal(link.referrerPolicy,'no-referrer');
+    assert(!/192\.0\.2|203\.0\.113|Tablet|Laptop|example\.test/.test(url.search));
+  }
+  await click(de?'Mehrdeutig':'Ambiguous');
+  assert(byTag('dialog')[1].all().some(e=>e.tag==='a' && new URL(e.href).searchParams.get('q')==='sample-ads'));
+  byTag('dialog')[1].close();
   await click('Pause');
   const [device,history]=byTag('select');
   device.value='192.0.2.12';device.onchange();
@@ -63,6 +77,22 @@ async function test(language){
   await click(de?'Fortsetzen':'Resume');
   history.value='30';await history.onchange();await tick();
   assert.equal((await window.$rpcRequest('call',['sid','fcelive023','get_live',{}])).minutes,30);
+  const originalRequest=window.$rpcRequest;
+  const extraApp='new service & /?';
+  window.$rpcRequest=async(op,args)=>{
+    const answer=await originalRequest(op,args);
+    return args[2]==='get_snapshot'?{...answer,
+      apps:[...answer.apps,[extraApp,'App',1]],
+      domains:[...answer.domains,['metrics.example.test',extraApp,'App']]}:answer;
+  };
+  await click(de?'Schließen':'Close');
+  await click(de?'Inhaltsfilter-Explorer öffnen':'Open Content Filter Explorer');
+  await click(de?'Live-Protokoll':'Live log');
+  const futureLink=byTag('a').find(e=>e.href && new URL(e.href).searchParams.get('q')===extraApp);
+  assert(futureLink,'Future app must be linked without a hardcoded description list');
+  assert.equal(new URL(futureLink.href).searchParams.size,1);
+  assert(byTag('a').some(e=>e.href && new URL(e.href).searchParams.get('q')==='sample-stats'));
+  window.$rpcRequest=originalRequest;
   const request=window.$rpcRequest;
   let reads=0;
   window.$rpcRequest=(op,args)=>{if(args[2]==='get_snapshot')reads++;return request(op,args)};
@@ -73,7 +103,7 @@ async function test(language){
     anchor.textContent=label;update();await tick();
     assert(byTag('button').some(b=>b.textContent===(isGerman?'Mehrdeutig':'Ambiguous')));
   }
-  assert(all().some(e=>e.textContent==='v0.2.3' && e.title.includes('RPC 0.2.3')));
+  assert(all().some(e=>e.textContent==='v0.2.4' && e.title.includes('RPC 0.2.4')));
   assert.equal(reads,0);
   await click(de?'Schließen':'Close');
   assert.equal(byTag('tbody').length,0);

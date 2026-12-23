@@ -1,4 +1,4 @@
-/* Flint4 Content Filter Explorer 0.2.3 */
+/* Flint4 Content Filter Explorer 0.2.4 */
 (() => {
   'use strict';
   const anchorSelector='.contentprotection-wrapper .blocked-count-container';
@@ -33,6 +33,8 @@
     .badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px;background:#28c7b526;color:inherit}
     .brand,.pair,.pages{display:flex;align-items:center;gap:8px}.pair{justify-content:space-between}
     .brand span,.pair span{min-width:0;overflow-wrap:anywhere}
+    a.app-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+    a.app-link:hover{color:#1eb9aa}a.app-link:focus-visible{outline:2px solid #1eb9aa;outline-offset:3px;border-radius:4px}
     .logo{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:5px;font:600 12px system-ui;background:#2dbdac24}
     canvas{display:block;width:22px;height:22px}.copy{padding:5px;border-color:transparent;display:flex;align-items:center;gap:4px;flex:none}
     .copy svg{width:16px;height:16px}.copy.ok{background:#45e6d3;color:#08312f}
@@ -69,9 +71,9 @@
   const button=(s,fn)=>{const b=make('button',s);b.type='button';b.onclick=fn;return b};
   const d=make('dialog'),head=make('header'),tabs=make('section'),tools=make('section'),info=make('p'),area=make('article'),foot=make('footer'),q=make('input');
   d.setAttribute('aria-label',L('Inhaltsfilter-Explorer','Content Filter Explorer'));
-  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3');
+  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.4');
   badge.className='badge';title.append(badge);
-  badge.title='FCE v0.2.3';
+  badge.title='FCE v0.2.4';
   function rebuild(){
     const wasOpen=d.open;
     const cached=wasOpen?data:null;
@@ -118,9 +120,17 @@
       }
     }
   }
-  function brand(name){
-    const box=make('div'),logo=make('span',name.slice(0,1).toUpperCase());
-    box.className='brand';logo.className='logo';logo.setAttribute('aria-hidden','true');
+  function googleLink(query,label){
+    const link=make('a',label);
+    link.href='https://www.google.com/search?q='+encodeURIComponent(query);
+    link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+    link.title=L('Bei Google suchen (öffnet neuen Tab)','Search Google (opens a new tab)');
+    link.setAttribute('aria-label',link.title+' · '+query);
+    return link;
+  }
+  function brand(name,search=false){
+    const box=search?googleLink(name):make('div'),logo=make('span',name.slice(0,1).toUpperCase());
+    box.className='brand'+(search?' app-link':'');logo.className='logo';logo.setAttribute('aria-hidden','true');
     const img=appIcons.get(name);
     if(img?.complete && img.naturalWidth){
       try{
@@ -189,11 +199,13 @@
     }
   }
   function showCandidates(row){
+    details.setAttribute('aria-label',L('Mögliche Domains','Possible domains'));
     const header=make('header'),ul=make('ul');
     header.append(make('h2',L('Mögliche Domains','Possible domains')),button(L('Schließen','Close'),()=>details.close()));
     for(const name of row.candidates){
-      const li=make('li'),app=hint(name).split(' · ')[1];
-      li.append(copyable(name));if(app)li.append(brand(app));ul.append(li);
+      const li=make('li');li.append(copyable(name));
+      for(const app of appNames(name))li.append(brand(app,true));
+      ul.append(li);
     }
     details.replaceChildren(header,make('p',L('Ziel ','Destination ')+row[2]+L(' · DNS-Hinweise aus dem gesamten Netzwerk zum Zeitpunkt der letzten Aktualisierung.',' · Network-wide DNS hints at the last refresh.')),ul,
       make('p',row.extra?L('Weitere Namen sind möglich. Aufgelistet sind nur passende Filterdomains.','Other names are possible. Only domains matching the filter are listed.'):L('Die IP wird von mehreren Domains genutzt. Welche das Gerät angefragt hat, bleibt offen.','Several domains share this IP. The domain requested by this device is unknown.')));
@@ -215,13 +227,17 @@
   function hint(name){
     if(!name)return '–';
     if(name==='?')return L('Mehrdeutig','Ambiguous');
+    const apps=appNames(name);
+    return name+(apps.length===1?' · '+apps[0]:apps.length>1?L(' · mehrere Apps',' · multiple apps'):'');
+  }
+  function appNames(name){
     const parts=name.split('.');
     while(parts.length>1){
       const apps=domainMap.get(parts.join('.'));
-      if(apps)return name+(apps.size===1?' · '+[...apps][0]:L(' · mehrere Apps',' · multiple apps'));
+      if(apps)return [...apps];
       parts.shift();
     }
-    return name;
+    return [];
   }
   const domainMap=new Map();
   async function fetchLive(){
@@ -279,15 +295,17 @@
       if((i===0 && (key==='domains'||key==='ips'))||(i===2 && key==='live'))cell.append(copyable(x));
       else if((key==='apps' && i===0)||(key==='domains' && i===1))cell.append(brand(x));
       else if(key==='live' && i===3){
-        const pill=make('span',x);pill.className='rule '+(x==='Netify'?'dpi':'ip');cell.append(pill);
+        const pill=x==='Netify'?googleLink(x,x):make('span',x);
+        pill.className='rule '+(x==='Netify'?'dpi app-link':'ip');
+        cell.append(pill);
       }
       else if(key==='live' && i===5 && x===L('Mehrdeutig','Ambiguous')){
         const b=button(L('Mehrdeutig','Ambiguous'),()=>showCandidates(r));b.className='maybe';b.title=L('Mögliche Domains anzeigen','Show possible domains');cell.append(b);
       }
       else if(key==='live' && i===5){
-        const [name,app]=x.split(' · ');
+        const [name]=x.split(' · ');
         cell.append(make('span',name));
-        if(app)cell.append(app===L('mehrere Apps','multiple apps')?make('small',L(' · mehrere Apps',' · multiple apps')):brand(app));
+        for(const app of appNames(name))cell.append(brand(app,true));
         if(x!=='–')cell.title=L('DNS-Hinweis aus dem Netzwerk. Keine Bestätigung für dieses Gerät.','Network-wide DNS hint. Unconfirmed for this device.');
       }
       else if(key==='live' && i===0)cell.textContent=new Date(x*1000).toLocaleTimeString(locale,{hour12:false});
@@ -334,7 +352,7 @@
         info.textContent=L('Ungültige Filterdaten für Version ','Invalid snapshot for version ')+r.version;
         return;
       }
-      badge.title='FCE v0.2.3 · RPC '+rpcVersion+' · Live fcelive023';
+      badge.title='FCE v0.2.4 · RPC '+rpcVersion+' · Live fcelive023';
       data=r;data.live=[];indexIcons();domainMap.clear();
       for(const [domain,app] of r.domains){
         const name=domain.toLowerCase();
