@@ -1,6 +1,6 @@
 # Content Filter Explorer v0.2.4 · Experimentell
 
-Ein Klick auf einen App-Namen im Live-Protokoll öffnet eine Google-Suche nach dem Namen mit „Netify“ in einem neuen Tab. Diese Links gibt es auch für Apps unter **Mehrdeutig**. Bei mehreren Apps pro Domain erhält jede einen eigenen Link. Neue App-Namen benötigen keine Beschreibungsliste. Die Regel Netify verlinkt eine Suche nach „Netify DPI“.
+Ein Klick auf einen App-Namen im Live-Protokoll öffnet eine Google-Suche nach dem App-Namen in einem neuen Tab. Diese Links gibt es auch für Apps unter **Mehrdeutig**. Bei mehreren Apps pro Domain erhält jede einen eigenen Link. Neue App-Namen benötigen keine Beschreibungsliste. Die Regel Netify verlinkt eine Suche nach „Netify“.
 
 Die Suche startet erst beim Klick. Die Suchanfrage enthält keine Gerätenamen, IP-Adressen oder DNS-Namen. Die Links unterdrücken den Referrer. Ohne App-Hinweis wird kein App-Link angezeigt.
 

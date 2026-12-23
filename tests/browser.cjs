@@ -34,12 +34,12 @@ const path = require('node:path');
    await page.getByText('west.example.test',{exact:true}).waitFor();
    await capture('04-Shared-IP');
    await page.keyboard.press('Escape');
-   const searchLink=page.getByRole('link',{name:(de?'Bei Google suchen (öffnet neuen Tab)':'Search Google (opens a new tab)')+' · sample-stats Netify',exact:true});
+   const searchLink=page.getByRole('link',{name:(de?'Bei Google suchen (öffnet neuen Tab)':'Search Google (opens a new tab)')+' · sample-stats',exact:true});
    assert.equal(await searchLink.getAttribute('target'),'_blank');
    assert.equal(await searchLink.getAttribute('rel'),'noopener noreferrer');
    assert.equal(await searchLink.getAttribute('referrerpolicy'),'no-referrer');
    const searchURL=await searchLink.getAttribute('href');
-   assert.equal(new URL(searchURL).searchParams.get('q'),'sample-stats Netify');
+   assert.equal(new URL(searchURL).searchParams.get('q'),'sample-stats');
    assert(!/192\.0\.2|203\.0\.113|Tablet|Laptop|example\.test/.test(searchURL));
    // Intercept the external navigation. The test never contacts Google.
    const searches=[];

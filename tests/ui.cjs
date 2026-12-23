@@ -52,8 +52,8 @@ async function test(language){
   assert(all().some(e=>e.textContent==='east.example.test'));
   byTag('dialog')[1].close();
   const links=byTag('a').filter(e=>e.href?.startsWith('https://www.google.com/search?'));
-  assert(links.some(e=>new URL(e.href).searchParams.get('q')==='sample-stats Netify'));
-  assert(links.some(e=>new URL(e.href).searchParams.get('q')==='Netify DPI'));
+  assert(links.some(e=>new URL(e.href).searchParams.get('q')==='sample-stats'));
+  assert(links.some(e=>new URL(e.href).searchParams.get('q')==='Netify'));
   for(const link of links){
     const url=new URL(link.href);
     assert.equal(url.origin,'https://www.google.com');
@@ -63,7 +63,7 @@ async function test(language){
     assert(!/192\.0\.2|203\.0\.113|Tablet|Laptop|example\.test/.test(url.search));
   }
   await click(de?'Mehrdeutig':'Ambiguous');
-  assert(byTag('dialog')[1].all().some(e=>e.tag==='a' && new URL(e.href).searchParams.get('q')==='sample-ads Netify'));
+  assert(byTag('dialog')[1].all().some(e=>e.tag==='a' && new URL(e.href).searchParams.get('q')==='sample-ads'));
   byTag('dialog')[1].close();
   await click('Pause');
   const [device,history]=byTag('select');
@@ -88,10 +88,10 @@ async function test(language){
   await click(de?'Schließen':'Close');
   await click(de?'Inhaltsfilter-Explorer öffnen':'Open Content Filter Explorer');
   await click(de?'Live-Protokoll':'Live log');
-  const futureLink=byTag('a').find(e=>e.href && new URL(e.href).searchParams.get('q')===extraApp+' Netify');
+  const futureLink=byTag('a').find(e=>e.href && new URL(e.href).searchParams.get('q')===extraApp);
   assert(futureLink,'Future app must be linked without a hardcoded description list');
   assert.equal(new URL(futureLink.href).searchParams.size,1);
-  assert(byTag('a').some(e=>e.href && new URL(e.href).searchParams.get('q')==='sample-stats Netify'));
+  assert(byTag('a').some(e=>e.href && new URL(e.href).searchParams.get('q')==='sample-stats'));
   window.$rpcRequest=originalRequest;
   const request=window.$rpcRequest;
   let reads=0;

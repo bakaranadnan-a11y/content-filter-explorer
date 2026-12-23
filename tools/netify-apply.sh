@@ -33,7 +33,7 @@ for extra in "$js.gz" "$js.br"; do [ ! -e "$extra" ] && [ ! -L "$extra" ] || fai
 [ -f "$js" ] && [ ! -L "$js" ] || fail 'Missing UI'
 old=$(hash "$js")
 new=$(pin fce.js)
-case "$old" in 4a4be985542c8b9d0e1a9669e73549d2920148e857edb97bc8c00757ebef699f|b1e16652e282c663dd0f7b622c147060c97bb7ff540d3050b395213ce926e422|"$new") ;; *) fail 'Expected a known FCE 0.2.3 or 0.2.4 interface';; esac
+case "$old" in 4a4be985542c8b9d0e1a9669e73549d2920148e857edb97bc8c00757ebef699f|b1e16652e282c663dd0f7b622c147060c97bb7ff540d3050b395213ce926e422|38f228ad7af3f97848ec693f6ce895c98fa0c20b41bd2c4fcae8fb2cc771f06b|"$new") ;; *) fail 'Expected a known FCE 0.2.3 or 0.2.4 interface';; esac
 [ -f "$rpc" ] && [ ! -L "$rpc" ] || fail 'Missing snapshot RPC'
 old_rpc=$(hash "$rpc")
 new_rpc=$(pin fce)

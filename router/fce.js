@@ -129,7 +129,7 @@
     return link;
   }
   function brand(name,search=false){
-    const box=search?googleLink(name+' Netify'):make('div'),logo=make('span',name.slice(0,1).toUpperCase());
+    const box=search?googleLink(name):make('div'),logo=make('span',name.slice(0,1).toUpperCase());
     box.className='brand'+(search?' app-link':'');logo.className='logo';logo.setAttribute('aria-hidden','true');
     const img=appIcons.get(name);
     if(img?.complete && img.naturalWidth){
@@ -295,7 +295,7 @@
       if((i===0 && (key==='domains'||key==='ips'))||(i===2 && key==='live'))cell.append(copyable(x));
       else if((key==='apps' && i===0)||(key==='domains' && i===1))cell.append(brand(x));
       else if(key==='live' && i===3){
-        const pill=x==='Netify'?googleLink('Netify DPI',x):make('span',x);
+        const pill=x==='Netify'?googleLink(x,x):make('span',x);
         pill.className='rule '+(x==='Netify'?'dpi app-link':'ip');
         cell.append(pill);
       }

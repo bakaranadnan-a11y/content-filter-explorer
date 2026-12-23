@@ -1,6 +1,6 @@
 # Content Filter Explorer v0.2.4 · Experimental
 
-Click any app name in the live log to search Google for its name with “Netify” in a new tab. The same links are available for apps shown in shared-domain details. If a domain maps to several apps, each app is linked individually. New app names require no description database. The Netify rule links to a “Netify DPI” search.
+Click any app name in the live log to search Google for its name in a new tab. The same links are available for apps shown in shared-domain details. If a domain maps to several apps, each app is linked individually. New app names require no description database. The Netify rule links to a “Netify” search.
 
 Searches happen only after a click. Queries contain no device names, IP addresses or DNS names, and links suppress the referrer. A blank app hint has no app link.
 
