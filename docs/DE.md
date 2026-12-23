@@ -1,6 +1,15 @@
 # Inhaltsfilter-Explorer für den Flint 4
 
-**v0.2.3** · Experimentell · [ZIP herunterladen](https://github.com/bakaranadnan-a11y/content-filter-explorer/archive/refs/tags/v0.2.3.zip) · [English](../README.md)
+**v0.2.4** · Experimentell · [English](../README.md)
+
+0.2.4 ergänzt die Erklärung beim Klick auf **Netify**. Für eine unveränderte Installation von 0.2.3 im lokalen Projektordner ausführen.
+
+```sh
+sh flint4.sh update-check 192.168.8.1 &&
+sh flint4.sh update 192.168.8.1
+```
+
+Danach das Admin Panel mit **⌘⇧R** ohne Cache neu laden. Das Update von 0.2.3 auf 0.2.4 wurde vom Maintainer auf einem Flint 4 erfolgreich durchgeführt. Die neue Erklärung muss noch gesondert auf dem Gerät geprüft werden. Die folgenden Hardware-Ergebnisse und Bilder beziehen sich auf 0.2.3.
 
 Wir haben das Update von RC3 auf v0.2.3 auf einem Flint 4 (GL-BE14000) mit **Firmware 4.11.0 Beta 7** und Revision `r32295+935-c25265953b` getestet. Gerätefilter, Suche, Pause, Fortsetzen und der automatische Sprachwechsel zwischen Deutsch und Englisch funktionierten. Die vorübergehend gesperrte Testadresse `192.0.2.123` erschien im Live-Protokoll. Nach dem Hinzufügen und Entfernen der Regel lief die Erfassung jeweils wieder an.
 
@@ -17,6 +26,8 @@ Entpacke das gesamte ZIP und öffne [demo/index.html](../demo/index.html) lokal 
 ## Was wird angezeigt?
 
 Die ersten drei Reiter zeigen Zuordnungen aus den Filterregeln, Apps und die aktuelle IP-Sperrliste. Das Live-Protokoll gruppiert IPv4-Pakete nach Quelle, Ziel und Regel. Die Paketanzahl sagt nichts über die Anzahl besuchter Webseiten aus. DNS-Hinweise gelten für das ganze Netz. Eine IP kann zu mehreren Domains gehören.
+
+In v0.2.4 öffnet ein Klick auf **Netify** eine Erklärung mit Quelle, Ziel, Paketanzahl und ungefährer Zeit des ausgewählten Treffers. Die Firewall hat dabei Pakete einer mit `netify-block` markierten Verbindung verworfen. Die genaue App oder Kategorie lässt sich aus dieser Markierung nicht ablesen. Quelle und Ziel zeigen die Paketrichtung. Daraus geht nicht hervor, wer die Verbindung begonnen hat.
 
 Die Erfassung bleibt nach einer Neuinstallation aus. Nach dem Start liegt der Verlauf im RAM. Die Auswahl von 5, 15, 30 oder 60 Minuten gilt für alle Admin-Sitzungen. Pause hält die Anzeige an. Die Erfassung läuft weiter. CSV-Dateien können Gerätenamen und Netzwerkdaten enthalten.
 

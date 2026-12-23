@@ -34,7 +34,7 @@ if [ "$mode" = status ]; then
       if [ -f "$ram/health" ]; then head -1 "$ram/health"; fi
       if [ -f "$ram/state" ]; then head -1 "$ram/state"; fi
     fi
-  else echo "FCE 0.2.3 service absent"; fi
+  else echo "FCE 0.2.4 service absent"; fi
   exit 0
 fi
 if [ "$mode" = perf ]; then exec sh perf.sh; fi
@@ -111,7 +111,7 @@ case "$mode" in
       done
     else
       if [ "$(hash "$rpc")" = "$(hash fce)" ] && [ "$(hash "$js")" = "$(hash fce.js)" ] && [ "$(hash "$lib/observe.sh")" = "$(hash observe.sh)" ]; then
-        echo "FCE 0.2.3 already installed. No changes."; exit 0
+        echo "FCE 0.2.4 already installed. No changes."; exit 0
       fi
       [ ! -e "$record" ] && [ ! -L "$record" ] || fail "Existing final update record"
       verify_rc3 source
@@ -120,7 +120,7 @@ case "$mode" in
     sed -e "s/^$(hash source/fce) /$(hash target/fce) /" -e "s/^$(hash source/fce.js) /$(hash target/fce.js) /" -e "s/^$(hash source/observe.sh) /$(hash target/observe.sh) /" old.index >new.index
     if [ "$mode" = final-revert ]; then matches_index target/active.sha new.index
     else cp new.index target/active.sha; fi
-    if [ "$mode" = final-check ]; then echo "FCE 0.2.3 update check passed. No changes."; exit 0; fi
+    if [ "$mode" = final-check ]; then echo "FCE 0.2.4 update check passed. No changes."; exit 0; fi
     if [ "$mode" = final-update ]; then
       backup=$(mktemp -d /root/fce-final.XXXXXX)
       for part in fce fce.js observe.sh active.sha; do
@@ -196,7 +196,7 @@ assert(api.get_snapshot().denied and live.get_live().state=="denied")
 assert(not live.set_retention({minutes=60}).ok)
 role="root"
 local s=api.get_snapshot()
-assert(s.version=="0.2.3" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
+assert(s.version=="0.2.4" and #s.apps>0 and #s.domains>0,"Cannot read filter rules")
 for _,note in ipairs(s.notes) do assert(not note:find("IP%-Liste")) end
 print("Apps",#s.apps,"Domain mappings",#s.domains,"IP entries",#s.ips)
 LUA

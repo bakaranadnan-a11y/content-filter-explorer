@@ -51,6 +51,19 @@ async function test(language){
   assert(byTag('dialog')[1].open);
   assert(all().some(e=>e.textContent==='east.example.test'));
   byTag('dialog')[1].close();
+  await click('Netify');
+  const netify=byTag('dialog')[1];
+  assert(netify.open);
+  assert.equal(netify['aria-label'],de?'Was bedeutet Netify?':'What does Netify mean?');
+  assert(netify.all().some(e=>e.textContent.includes('netify-block')));
+  assert(netify.all().some(e=>e.textContent==='203.0.113.90'));
+  assert(netify.all().some(e=>e.textContent==='Laptop · 192.0.2.12'));
+  assert(netify.all().some(e=>e.textContent.includes(de?'keine genaue App':'does not receive the exact application')));
+  assert(netify.all().some(e=>e.textContent.includes(de?'kein DNS-Hinweis':'No DNS hint')));
+  netify.close();
+  await click(de?'Mehrdeutig':'Ambiguous');
+  assert.equal(byTag('dialog')[1]['aria-label'],de?'Mögliche Domains':'Possible domains');
+  byTag('dialog')[1].close();
   await click('Pause');
   const [device,history]=byTag('select');
   device.value='192.0.2.12';device.onchange();
@@ -73,7 +86,7 @@ async function test(language){
     anchor.textContent=label;update();await tick();
     assert(byTag('button').some(b=>b.textContent===(isGerman?'Mehrdeutig':'Ambiguous')));
   }
-  assert(all().some(e=>e.textContent==='v0.2.3' && e.title.includes('RPC 0.2.3')));
+  assert(all().some(e=>e.textContent==='v0.2.4' && e.title.includes('RPC 0.2.4')));
   assert.equal(reads,0);
   await click(de?'Schließen':'Close');
   assert.equal(byTag('tbody').length,0);

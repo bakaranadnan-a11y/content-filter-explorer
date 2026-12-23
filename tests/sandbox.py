@@ -253,7 +253,7 @@ tar -tf - >"$BOX/payload"
         files={}
         for name,dest in targets.items():
             value=(root/'pkg'/name).read_text()
-            if name in ('fce','fce.js'): value=value.replace('0.2.3','0.2.3-rc.2')
+            if name in ('fce','fce.js'): value=value.replace('0.2.4','0.2.3-rc.2')
             if ver=='023' and name=='observe.sh':
                 value += '\n# Previous observer fixture\n'
             if ver=='022':
@@ -293,7 +293,7 @@ esac
     before=(save/'fce').read_bytes()
     (save/'fce').write_text('damaged')
     action('rollback',False)
-    assert 'v0.2.3' in js.read_text()
+    assert 'v0.2.4' in js.read_text()
     (save/'fce').write_bytes(before)
     action('rollback')
     unchanged(rc2)
@@ -368,6 +368,50 @@ exec /bin/mv "$@"
     assert (root/'running').exists() and (root/'enabled').exists()
     assert chain.read_text()==active_chain and (root/'tmp/fce023/minutes').read_text().strip()=='15'
     print('Final update, automatic rollback on failed write, explicit revert and live state passed')
+    # The optional Netify UI update accepts a verified release and rolls back
+    # both the JavaScript and active index if the second replacement fails.
+    update_code=(repo/'tools/netify-apply.sh').read_text().replace('cd router', ':')
+    update_code=re.sub(r'(?<![a-zA-Z0-9_])/(www|tmp|etc|usr|root)(?=/|\s|$|["\x27])',
+                       lambda m: str(root)+m[0], update_code, flags=re.M)
+    update_code=update_code.replace('4e87911beee74359c73bcd1c65b2dc5ed14db458c6213f7535118f94ff9211a6',stock_hash)
+    # Test fixture for the previous release, without storing another UI copy.
+    previous_ui=js.read_bytes()+b'\n/* release fixture */\n'
+    previous_hash=hashlib.sha256(previous_ui).hexdigest()
+    update_code=update_code.replace('4a4be985542c8b9d0e1a9669e73549d2920148e857edb97bc8c00757ebef699f',previous_hash)
+    previous_rpc=conflict.read_bytes().replace(b'0.2.4',b'0.2.3')
+    previous_rpc_hash=hashlib.sha256(previous_rpc).hexdigest()
+    update_code=update_code.replace('5732ab764e9fcbde958fb2da2ee3d7a2f553c23bf45a22bc8ee16a1a39193cd3',previous_rpc_hash)
+    write('pkg/netify-apply.sh',update_code)
+    write('pkg/manifest',''.join(f'{digest(root/"pkg"/name)}  {name}\n' for name in
+          [line.split()[1] for line in (repo/'router/manifest').read_text().splitlines()]))
+    new_ui_hash=digest(js)
+    new_rpc_hash=digest(conflict)
+    js.write_bytes(previous_ui)
+    conflict.write_bytes(previous_rpc)
+    installed.write_text(installed.read_text().replace(new_ui_hash,previous_hash).replace(new_rpc_hash,previous_rpc_hash))
+    previous_ui_state={p:p.read_bytes() for p in (js,conflict,installed)}
+    assert 'check passed' in run('sh','netify-apply.sh','check')
+    unchanged(previous_ui_state)
+    # Fail once, so the rollback itself can still replace the index.
+    mv=write('bin/mv','''#!/bin/sh
+if [ "$2" = "$BOX/usr/lib/fce023/active.sha" ] && [ ! -f "$BOX/mv-failed" ]; then
+  touch "$BOX/mv-failed"; exit 19
+fi
+exec /bin/mv "$@"
+''',True)
+    assert 'Previous interface restored' in run('sh','netify-apply.sh','install',success=False)
+    unchanged(previous_ui_state)
+    mv.unlink()
+    # A changed release file must not be overwritten.
+    js.write_bytes(previous_ui+b'/* changed */')
+    run('sh','netify-apply.sh','install',success=False)
+    js.write_bytes(previous_ui)
+    assert '0.2.4 installed' in run('sh','netify-apply.sh','install')
+    unchanged(current)
+    assert 'already installed' in run('sh','netify-apply.sh','install')
+    assert (root/'running').exists() and (root/'enabled').exists()
+    assert chain.read_text()==active_chain and (root/'tmp/fce023/minutes').read_text().strip()=='15'
+    print('Netify UI update passed: read-only check, changed source, failed write rollback and repeated install')
     action('rollback')
     unchanged(legacy)
     assert chain.read_text()==old_rules and (root/'old-enabled').exists() and (root/'old-running').exists()

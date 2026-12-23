@@ -1,4 +1,4 @@
-/* Flint4 Content Filter Explorer 0.2.3 */
+/* Flint4 Content Filter Explorer 0.2.4 */
 (() => {
   'use strict';
   const anchorSelector='.contentprotection-wrapper .blocked-count-container';
@@ -69,9 +69,9 @@
   const button=(s,fn)=>{const b=make('button',s);b.type='button';b.onclick=fn;return b};
   const d=make('dialog'),head=make('header'),tabs=make('section'),tools=make('section'),info=make('p'),area=make('article'),foot=make('footer'),q=make('input');
   d.setAttribute('aria-label',L('Inhaltsfilter-Explorer','Content Filter Explorer'));
-  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.3');
+  const title=make('h2',L('Inhaltsfilter-Explorer','Content Filter Explorer')),badge=make('span','v0.2.4');
   badge.className='badge';title.append(badge);
-  badge.title='FCE v0.2.3';
+  badge.title='FCE v0.2.4';
   function rebuild(){
     const wasOpen=d.open;
     const cached=wasOpen?data:null;
@@ -189,6 +189,7 @@
     }
   }
   function showCandidates(row){
+    details.setAttribute('aria-label',L('Mögliche Domains','Possible domains'));
     const header=make('header'),ul=make('ul');
     header.append(make('h2',L('Mögliche Domains','Possible domains')),button(L('Schließen','Close'),()=>details.close()));
     for(const name of row.candidates){
@@ -197,6 +198,28 @@
     }
     details.replaceChildren(header,make('p',L('Ziel ','Destination ')+row[2]+L(' · DNS-Hinweise aus dem gesamten Netzwerk zum Zeitpunkt der letzten Aktualisierung.',' · Network-wide DNS hints at the last refresh.')),ul,
       make('p',row.extra?L('Weitere Namen sind möglich. Aufgelistet sind nur passende Filterdomains.','Other names are possible. Only domains matching the filter are listed.'):L('Die IP wird von mehreren Domains genutzt. Welche das Gerät angefragt hat, bleibt offen.','Several domains share this IP. The domain requested by this device is unknown.')));
+    details.showModal();
+  }
+  function showNetify(row){
+    const heading=L('Was bedeutet Netify?','What does Netify mean?');
+    const header=make('header'),list=make('ul');
+    header.append(make('h2',heading),button(L('Schließen','Close'),()=>details.close()));
+    for(const [label,value] of [
+      [L('Zuletzt ≈','Last seen ≈'),new Date(row[0]*1000).toLocaleTimeString(locale,{hour12:false})],
+      [L('Quelle','Source'),row[1]],
+      [L('Ziel-IP','Destination IP'),row[2]],
+      [L('Pakete','Packets'),fmt(row[4])]
+    ]){
+      const item=make('li');item.append(make('strong',label+' · '),make('span',value));list.append(item);
+    }
+    details.setAttribute('aria-label',heading);
+    details.replaceChildren(header,
+      make('p',L('Netify ist die Erkennungssoftware, die der Router für Anwendungen und Verkehrskategorien nutzt. Sie untersucht Merkmale des Netzwerkverkehrs. Das nennt sich Deep Packet Inspection (DPI).','Netify is the software the router uses to identify applications and traffic categories. It examines characteristics of network traffic, a process called Deep Packet Inspection (DPI).')),
+      make('p',L('Dieser Treffer stammt aus der Firewallregel für die Verbindungsmarkierung „netify-block“. Der Router hat Pakete einer so markierten Verbindung verworfen. Die Markierung wird anhand der eingerichteten Sperrregeln gesetzt.','This hit comes from the firewall rule for the “netify-block” connection label. The router dropped packets belonging to a connection with this label. The label is applied according to the configured blocking rules.')),
+      list,
+      make('p',L('FCE erhält hier keine genaue App oder Filterkategorie von Netify. Aus diesem Treffer allein lässt sich deshalb auch keine schädliche Webseite ableiten. Die Paketanzahl zählt verworfene Pakete in dieser Gruppe.','FCE does not receive the exact application or filter category from Netify here. This hit alone does not establish that a website is malicious. The packet count counts dropped packets in this group.')),
+      make('p',L('Eine Verbindung kann Pakete in beide Richtungen haben. Quelle und Ziel dieser Zeile zeigen die Paketrichtung und verraten nicht, wer die Verbindung begonnen hat.','A connection can carry packets in both directions. The source and destination in this row show the packet direction and do not establish who started the connection.')),
+      make('p',row[5]==='–'?L('Für diesen Treffer ist derzeit kein DNS-Hinweis verfügbar.','No DNS hint is currently available for this hit.'):L('Der DNS- / App-Hinweis in der Tabelle stammt aus netzweiten DNS-Daten. Er ist keine von Netify bestätigte Zuordnung für diese Verbindung.','The DNS / app hint in the table comes from network-wide DNS data. It is not a mapping confirmed by Netify for this connection.')));
     details.showModal();
   }
   function totals(){
@@ -279,7 +302,13 @@
       if((i===0 && (key==='domains'||key==='ips'))||(i===2 && key==='live'))cell.append(copyable(x));
       else if((key==='apps' && i===0)||(key==='domains' && i===1))cell.append(brand(x));
       else if(key==='live' && i===3){
-        const pill=make('span',x);pill.className='rule '+(x==='Netify'?'dpi':'ip');cell.append(pill);
+        const pill=x==='Netify'?button(x,()=>showNetify(r)):make('span',x);
+        pill.className='rule '+(x==='Netify'?'dpi':'ip');
+        if(x==='Netify'){
+          pill.title=L('Netify und diesen Treffer erklären','Explain Netify and this hit');
+          pill.setAttribute('aria-label',pill.title);pill.setAttribute('aria-haspopup','dialog');
+        }
+        cell.append(pill);
       }
       else if(key==='live' && i===5 && x===L('Mehrdeutig','Ambiguous')){
         const b=button(L('Mehrdeutig','Ambiguous'),()=>showCandidates(r));b.className='maybe';b.title=L('Mögliche Domains anzeigen','Show possible domains');cell.append(b);
@@ -334,7 +363,7 @@
         info.textContent=L('Ungültige Filterdaten für Version ','Invalid snapshot for version ')+r.version;
         return;
       }
-      badge.title='FCE v0.2.3 · RPC '+rpcVersion+' · Live fcelive023';
+      badge.title='FCE v0.2.4 · RPC '+rpcVersion+' · Live fcelive023';
       data=r;data.live=[];indexIcons();domainMap.clear();
       for(const [domain,app] of r.domains){
         const name=domain.toLowerCase();

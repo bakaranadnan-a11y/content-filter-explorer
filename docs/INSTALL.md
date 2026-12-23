@@ -1,4 +1,19 @@
-# Installing and updating FCE v0.2.3
+# Installing and updating FCE v0.2.4
+
+## Update the released 0.2.3 installation to 0.2.4
+
+Use the current source package. Close the Admin Panel and run the following commands with your router address.
+
+```sh
+sh flint4.sh update-check 192.168.8.1 &&
+sh flint4.sh update 192.168.8.1
+```
+
+The check verifies the supported firmware, installed source files and complete checksum list. The update saves the previous interface, snapshot RPC and checksum list in a verified `/root/fce-netify.*` directory. Failed replacements trigger automatic restoration. No service restart is needed. Reload the Admin Panel without cache and confirm **v0.2.4**, then open **Live log → Netify**.
+
+The update retains the `fce023` file paths and RPC names for compatibility with the running service. The UI and snapshot RPC report 0.2.4. The maintainer confirmed a successful update from 0.2.3 to 0.2.4 on a Flint 4. The new dialog still needs a separate on-device check.
+
+The sections below describe the previous v0.2.3 release and its installation paths. Use the linked v0.2.3 package for those steps.
 
 [English overview](../README.md) · [Deutsch](DE.md) · [Privacy](DATA.md)
 
