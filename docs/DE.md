@@ -9,7 +9,7 @@ sh flint4.sh update-check 192.168.8.1 &&
 sh flint4.sh update 192.168.8.1
 ```
 
-Danach das Admin Panel mit **⌘⇧R** ohne Cache neu laden. Das Update von 0.2.3 auf 0.2.4 wurde vom Maintainer auf einem Flint 4 erfolgreich durchgeführt. Die überarbeiteten Google-Links müssen noch auf dem Gerät geprüft werden. Die folgenden Hardware-Ergebnisse und Bilder beziehen sich auf 0.2.3.
+Danach das Admin Panel mit **⌘⇧R** ohne Cache neu laden. Das Update von 0.2.3 auf 0.2.4 wurde vom Maintainer auf einem Flint 4 erfolgreich durchgeführt. Auch die korrigierten Google-Suchen ausschließlich nach dem App-Namen wurden vom Maintainer auf dem Flint 4 erfolgreich geprüft. Die folgenden Hardware-Ergebnisse und Bilder beziehen sich auf 0.2.3.
 
 Wir haben das Update von RC3 auf v0.2.3 auf einem Flint 4 (GL-BE14000) mit **Firmware 4.11.0 Beta 7** und Revision `r32295+935-c25265953b` getestet. Gerätefilter, Suche, Pause, Fortsetzen und der automatische Sprachwechsel zwischen Deutsch und Englisch funktionierten. Die vorübergehend gesperrte Testadresse `192.0.2.123` erschien im Live-Protokoll. Nach dem Hinzufügen und Entfernen der Regel lief die Erfassung jeweils wieder an.
 

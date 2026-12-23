@@ -23,7 +23,7 @@ The screenshots use fictional devices from the v0.2.3 offline demo. Fresh instal
 
 ## Update 0.2.3 to 0.2.4
 
-From this working copy, run `sh flint4.sh update-check ROUTER`, followed by `sh flint4.sh update ROUTER`. Reload the Admin Panel without cache. The maintainer confirmed the update from 0.2.3 to 0.2.4 on a Flint 4. The revised Google links still need an on-device check. See the [installation guide](docs/INSTALL.md).
+From this working copy, run `sh flint4.sh update-check ROUTER`, followed by `sh flint4.sh update ROUTER`. Reload the Admin Panel without cache. The maintainer confirmed the update from 0.2.3 to 0.2.4 on a Flint 4. The maintainer also confirmed the corrected app-name-only Google searches on the Flint 4. See the [installation guide](docs/INSTALL.md).
 
 ## Using FCE on the router
 

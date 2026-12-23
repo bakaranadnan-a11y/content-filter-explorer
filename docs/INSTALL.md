@@ -11,7 +11,7 @@ sh flint4.sh update 192.168.8.1
 
 The check verifies the supported firmware, installed source files and complete checksum list. The update saves the previous interface, snapshot RPC and checksum list in a verified `/root/fce-netify.*` directory. Failed replacements trigger automatic restoration. No service restart is needed. Reload the Admin Panel without cache and confirm **v0.2.4**, then open **Live log** and click an app name in the DNS / app hint column. It opens Google in a new tab.
 
-The update retains the `fce023` file paths and RPC names for compatibility with the running service. The UI and snapshot RPC report 0.2.4. The maintainer confirmed a successful update from 0.2.3 to 0.2.4 on a Flint 4. The revised links still need an on-device check. The known first 0.2.4 interface is also accepted by this updater.
+The update retains the `fce023` file paths and RPC names for compatibility with the running service. The UI and snapshot RPC report 0.2.4. The maintainer confirmed a successful update from 0.2.3 to 0.2.4 on a Flint 4. The maintainer also confirmed the corrected app-name-only Google searches on the Flint 4. The known first 0.2.4 interface is also accepted by this updater.
 
 The sections below describe the previous v0.2.3 release and its installation paths. Use the linked v0.2.3 package for those steps.
 
