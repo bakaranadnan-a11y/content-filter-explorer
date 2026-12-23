@@ -409,6 +409,16 @@ exec /bin/mv "$@"
     assert '0.2.4 installed' in run('sh','netify-apply.sh','install')
     unchanged(current)
     assert 'already installed' in run('sh','netify-apply.sh','install')
+    # Also update a known first 0.2.4 UI while keeping its current RPC.
+    first_ui=js.read_bytes()+b'\n/* first 0.2.4 fixture */\n'
+    first_hash=hashlib.sha256(first_ui).hexdigest()
+    update_path=root/'pkg/netify-apply.sh'
+    update_path.write_text(update_path.read_text().replace('b1e16652e282c663dd0f7b622c147060c97bb7ff540d3050b395213ce926e422',first_hash))
+    js.write_bytes(first_ui)
+    installed.write_text(installed.read_text().replace(new_ui_hash,first_hash))
+    assert 'check passed' in run('sh','netify-apply.sh','check')
+    assert '0.2.4 installed' in run('sh','netify-apply.sh','install')
+    unchanged(current)
     assert (root/'running').exists() and (root/'enabled').exists()
     assert chain.read_text()==active_chain and (root/'tmp/fce023/minutes').read_text().strip()=='15'
     print('Netify UI update passed: read-only check, changed source, failed write rollback and repeated install')

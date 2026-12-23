@@ -1,11 +1,11 @@
 # Content Filter Explorer v0.2.4 · Experimental
 
-Click **Netify** in the live log to open an explanation and details of the selected hit. The dialog follows the Admin Panel language and includes source, destination, packet count and approximate last-seen time.
+Click any app name in the live log to search Google for its name with “Netify” in a new tab. The same links are available for apps shown in shared-domain details. If a domain maps to several apps, each app is linked individually. New app names require no description database. The Netify rule links to a “Netify DPI” search.
 
-The explanation covers the `netify-block` connection label and the limits of app and domain attribution. It also explains why packets in both directions may appear. A Netify hit alone does not establish that a website is malicious.
+Searches happen only after a click. Queries contain no device names, IP addresses or DNS names, and links suppress the referrer. A blank app hint has no app link.
 
-Update an unchanged 0.2.3 installation from the working copy with `sh flint4.sh update-check ROUTER` and `sh flint4.sh update ROUTER`. The updater verifies installed files, checks its backup and restores the previous files if replacement fails. Reload the panel without cache after updating.
+Update an unchanged 0.2.3 installation or the known first 0.2.4 build from the working copy with `sh flint4.sh update-check ROUTER` and `sh flint4.sh update ROUTER`. The updater verifies installed files, checks its backup and restores the previous files if replacement fails. Reload the panel without cache after updating.
 
 Existing `fce023` service and RPC paths are retained for compatibility. The interface and snapshot RPC report 0.2.4.
 
-The maintainer confirmed a successful 0.2.3 to 0.2.4 update on a Flint 4. A separate on-device check of the new dialog remains pending. Offline tests cover both UI languages, preflight, integrity checks, repeated installation and automatic restoration after a simulated write failure. Local browser launch was blocked in the development environment. See the [installation guide](INSTALL.md) and [changelog](../CHANGELOG.md). The repository screenshots show the earlier 0.2.3 demo.
+The maintainer confirmed a successful 0.2.3 to 0.2.4 update on a Flint 4. An on-device check of the revised links remains pending. Offline tests cover both UI languages, preflight, integrity checks, repeated installation and automatic restoration after a simulated write failure. Automated browser launch was blocked in the development environment. A manual Chrome check of the German offline demo confirmed app links, a Google search opening in a new tab, and links in shared-domain details. See the [installation guide](INSTALL.md) and [changelog](../CHANGELOG.md). The repository screenshots show the earlier 0.2.3 demo.

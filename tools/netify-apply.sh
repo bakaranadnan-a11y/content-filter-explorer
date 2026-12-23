@@ -33,12 +33,14 @@ for extra in "$js.gz" "$js.br"; do [ ! -e "$extra" ] && [ ! -L "$extra" ] || fai
 [ -f "$js" ] && [ ! -L "$js" ] || fail 'Missing UI'
 old=$(hash "$js")
 new=$(pin fce.js)
-case "$old" in 4a4be985542c8b9d0e1a9669e73549d2920148e857edb97bc8c00757ebef699f|"$new") ;; *) fail 'Expected the released FCE 0.2.3 interface';; esac
+case "$old" in 4a4be985542c8b9d0e1a9669e73549d2920148e857edb97bc8c00757ebef699f|b1e16652e282c663dd0f7b622c147060c97bb7ff540d3050b395213ce926e422|"$new") ;; *) fail 'Expected a known FCE 0.2.3 or 0.2.4 interface';; esac
 [ -f "$rpc" ] && [ ! -L "$rpc" ] || fail 'Missing snapshot RPC'
 old_rpc=$(hash "$rpc")
 new_rpc=$(pin fce)
-if [ "$old" = "$new" ]; then matches "$rpc" "$new_rpc"
-else matches "$rpc" 5732ab764e9fcbde958fb2da2ee3d7a2f553c23bf45a22bc8ee16a1a39193cd3; fi
+case "$old" in
+  4a4be985542c8b9d0e1a9669e73549d2920148e857edb97bc8c00757ebef699f) matches "$rpc" 5732ab764e9fcbde958fb2da2ee3d7a2f553c23bf45a22bc8ee16a1a39193cd3;;
+  *) matches "$rpc" "$new_rpc";;
+esac
 sha256sum /www/gl_home.html /etc/init.d/fce023 /usr/lib/oui-httpd/rpc/fcelive023 /usr/lib/oui-httpd/rpc/fce "$js" "$lib/core.lua" "$lib/dns.lua" "$lib/observe.sh" "$lib/tick.sh" "$lib/watch.sh" >before.index
 awk 'NF!=2 || length($1)!=64 || $1 !~ /^[0-9a-f]+$/ {exit 1} {print $1 "  " $2}' "$index" >normalized.index || fail 'Invalid checksum index'
 cmp -s before.index normalized.index || fail 'Installed checksum list differs'

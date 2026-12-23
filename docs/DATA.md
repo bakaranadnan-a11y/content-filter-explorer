@@ -24,3 +24,8 @@ The two RPC modules check for the root ACL group. The watcher and DNS worker run
 The default five-minute view reads dynamic counters. Longer windows keep at most 1,000 current or last-seen groups in RAM. The extra history omits DNS names. It keeps the last packet count for each group, so totals are neither daily counts nor precise rolling-window totals. Switching back to five minutes clears the extra history. The retention selection is shared by admins and resets when the runtime state is cleared.
 
 The interface polls every five seconds while the live tab is visible. Pausing or closing the dialog does not stop the service. Use the stop command to end collection. Exported CSVs and screenshots are separate copies that survive a restart. Redact them before sharing. FCE contains no telemetry or remote database download. Existing router services operate independently.
+
+
+## Optional Google searches
+
+Live app labels and app labels in shared-domain details are links to `https://www.google.com/search`. The query is the app tag plus “Netify”. The Netify rule label searches for “Netify DPI”. No request is made until a link is clicked. Links open a new tab with `noopener`, `noreferrer` and `referrerpolicy="no-referrer"`. FCE does not append source or destination addresses, device names, DNS hints or packet counts to the search. Google receives the search query and the normal connection information associated with opening its website.

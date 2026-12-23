@@ -2,14 +2,14 @@
 
 **v0.2.4** · Experimentell · [English](../README.md)
 
-0.2.4 ergänzt die Erklärung beim Klick auf **Netify**. Für eine unveränderte Installation von 0.2.3 im lokalen Projektordner ausführen.
+0.2.4 verlinkt alle App-Namen im Live-Protokoll mit einer Google-Suche. Für eine unveränderte Installation von 0.2.3 oder die bekannte erste 0.2.4 im lokalen Projektordner ausführen.
 
 ```sh
 sh flint4.sh update-check 192.168.8.1 &&
 sh flint4.sh update 192.168.8.1
 ```
 
-Danach das Admin Panel mit **⌘⇧R** ohne Cache neu laden. Das Update von 0.2.3 auf 0.2.4 wurde vom Maintainer auf einem Flint 4 erfolgreich durchgeführt. Die neue Erklärung muss noch gesondert auf dem Gerät geprüft werden. Die folgenden Hardware-Ergebnisse und Bilder beziehen sich auf 0.2.3.
+Danach das Admin Panel mit **⌘⇧R** ohne Cache neu laden. Das Update von 0.2.3 auf 0.2.4 wurde vom Maintainer auf einem Flint 4 erfolgreich durchgeführt. Die überarbeiteten Google-Links müssen noch auf dem Gerät geprüft werden. Die folgenden Hardware-Ergebnisse und Bilder beziehen sich auf 0.2.3.
 
 Wir haben das Update von RC3 auf v0.2.3 auf einem Flint 4 (GL-BE14000) mit **Firmware 4.11.0 Beta 7** und Revision `r32295+935-c25265953b` getestet. Gerätefilter, Suche, Pause, Fortsetzen und der automatische Sprachwechsel zwischen Deutsch und Englisch funktionierten. Die vorübergehend gesperrte Testadresse `192.0.2.123` erschien im Live-Protokoll. Nach dem Hinzufügen und Entfernen der Regel lief die Erfassung jeweils wieder an.
 
@@ -27,7 +27,7 @@ Entpacke das gesamte ZIP und öffne [demo/index.html](../demo/index.html) lokal 
 
 Die ersten drei Reiter zeigen Zuordnungen aus den Filterregeln, Apps und die aktuelle IP-Sperrliste. Das Live-Protokoll gruppiert IPv4-Pakete nach Quelle, Ziel und Regel. Die Paketanzahl sagt nichts über die Anzahl besuchter Webseiten aus. DNS-Hinweise gelten für das ganze Netz. Eine IP kann zu mehreren Domains gehören.
 
-In v0.2.4 öffnet ein Klick auf **Netify** eine Erklärung mit Quelle, Ziel, Paketanzahl und ungefährer Zeit des ausgewählten Treffers. Die Firewall hat dabei Pakete einer mit `netify-block` markierten Verbindung verworfen. Die genaue App oder Kategorie lässt sich aus dieser Markierung nicht ablesen. Quelle und Ziel zeigen die Paketrichtung. Daraus geht nicht hervor, wer die Verbindung begonnen hat.
+In v0.2.4 öffnet ein Klick auf einen App-Namen im Live-Protokoll eine Google-Suche nach dem Namen mit „Netify“ in einem neuen Tab. Das funktioniert auch für später hinzukommende Apps und für die App-Namen unter **Mehrdeutig**. Gehören mehrere Apps zu einer Domain, erhält jede einen eigenen Link. Ein Klick auf die Regel **Netify** sucht nach „Netify DPI“. Erst der Klick öffnet Google. Gerätenamen, IP-Adressen und Domainhinweise werden nicht an die Suche angehängt. Der Browser sendet keinen Referrer. Ohne App-Hinweis gibt es keinen App-Link.
 
 Die Erfassung bleibt nach einer Neuinstallation aus. Nach dem Start liegt der Verlauf im RAM. Die Auswahl von 5, 15, 30 oder 60 Minuten gilt für alle Admin-Sitzungen. Pause hält die Anzeige an. Die Erfassung läuft weiter. CSV-Dateien können Gerätenamen und Netzwerkdaten enthalten.
 

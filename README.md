@@ -18,12 +18,12 @@ The screenshots use fictional devices from the v0.2.3 offline demo. Fresh instal
 
 1. Click **Open Content Filter Explorer** → **Live log**.
 2. Select **Laptop**. Its two rows show an IP list match and a Netify match.
-3. Click **Netify** for an explanation and details of the selected hit.
+3. Click an app name in the DNS / app hint column to search Google for that name with “Netify”. The search opens in a new tab. Clicking the **Netify** rule searches for “Netify DPI”.
 4. Click **Ambiguous** to see two possible domains for one IP. Search for `east.example.test` to find the row again.
 
 ## Update 0.2.3 to 0.2.4
 
-From this working copy, run `sh flint4.sh update-check ROUTER`, followed by `sh flint4.sh update ROUTER`. Reload the Admin Panel without cache. The maintainer confirmed the update from 0.2.3 to 0.2.4 on a Flint 4. A separate on-device check of the new dialog remains pending. See the [installation guide](docs/INSTALL.md).
+From this working copy, run `sh flint4.sh update-check ROUTER`, followed by `sh flint4.sh update ROUTER`. Reload the Admin Panel without cache. The maintainer confirmed the update from 0.2.3 to 0.2.4 on a Flint 4. The revised Google links still need an on-device check. See the [installation guide](docs/INSTALL.md).
 
 ## Using FCE on the router
 
@@ -44,7 +44,7 @@ The Explorer follows the panel language automatically (German or English, with E
 
 Search, sort and export the filtered results as CSV. Live view refreshes every five seconds. **Pause** freezes the display while the router keeps collecting.
 
-In v0.2.4, click **Netify** in the live log for an explanation and the selected hit's source, destination, packet count and approximate last-seen time. A Netify hit means the firewall dropped packets on a connection labelled `netify-block`. FCE cannot identify the exact application or category from this label. DNS hints are network-wide and do not confirm which domain this connection used.
+In v0.2.4, every app name shown in the live log is a Google search link, including apps listed under **Ambiguous**. New apps work automatically. If several apps share the same domain, each gets its own link. The **Netify** rule links to a search for “Netify DPI”. Search links open a new tab only when clicked. They include the app name and “Netify”, with no device names, IP addresses, DNS names or referrer. A blank hint has no app link.
 
 **A packet count is not a website count.** Many websites can use the same destination address. DNS answers observed by the router apply across the network. Even a single suggested domain cannot establish what a particular person visited.
 

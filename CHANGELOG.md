@@ -2,7 +2,8 @@
 
 ## 0.2.4 · 2026-12-23
 
-- Click a Netify rule in the live log to read an explanation and view the selected hit in English or German. Explain the connection label, packet direction and limits of app and DNS attribution.
+- Make every app in the live log and shared-domain details a Google search link. Search for the app name with “Netify” in a new tab. Send no device, IP, DNS or referrer data. Link the Netify rule to a “Netify DPI” search.
+- Accept the known first 0.2.4 build when updating to the revised links.
 - Add `update-check` and `update` for verified v0.2.3 installations, with a checked backup and automatic recovery after a failed file replacement. Keep the existing service and monitoring paths.
 
 ## 0.2.3 · Private testing
